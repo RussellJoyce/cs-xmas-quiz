@@ -382,7 +382,9 @@ struct ColorComponents {
 extension NSColor {
 	func toComponents() -> ColorComponents {
 		var components = ColorComponents()
-		getRed(&components.red, green: &components.green, blue: &components.blue, alpha: &components.alpha)
+		//getRed throws for a colour that is not already RGB, such as NSColor.white, which is grey
+		let rgb = usingColorSpace(.genericRGB) ?? self
+		rgb.getRed(&components.red, green: &components.green, blue: &components.blue, alpha: &components.alpha)
 		return components
 	}
 }

@@ -521,16 +521,16 @@ quizScenarios('trying to break the answer rounds', { teams: 3 }, scenario => {
     scenario('numbers: the host and the display agree once a team is switched off', async quiz => {
         await numbers(quiz, 50, { 1: 49, 2: 60, 3: 90 });
         await until('team 1 first on the list', async () =>
-            /🟢 Team 1/.test(await panel(quiz, 'numbersPanel.teamGuesses')));
+            /🥇 Team 1/.test(await panel(quiz, 'numbersPanel.teamGuesses')));
 
         await quiz.setPlaying(1, false);
         await until('the list to redraw', async () =>
-            /🟢 Team 2/.test(await panel(quiz, 'numbersPanel.teamGuesses')));
+            /🥇 Team 2/.test(await panel(quiz, 'numbersPanel.teamGuesses')));
         assert.doesNotMatch(await panel(quiz, 'numbersPanel.teamGuesses'), /Team 1/);
 
         await quiz.setPlaying(1, true);
         await until('team 1 to return', async () =>
-            /🟢 Team 1/.test(await panel(quiz, 'numbersPanel.teamGuesses')));
+            /🥇 Team 1/.test(await panel(quiz, 'numbersPanel.teamGuesses')));
     });
 
     scenario('numbers: the same with no answer typed yet', async quiz => {
@@ -620,7 +620,7 @@ quizScenarios('trying to break the answer rounds', { teams: 3 }, scenario => {
     scenario('numbers: an answer beyond 32 bits is the one the display scores against', async quiz => {
         await numbers(quiz, 3123456789, { 1: 3123456000, 2: 2000000000 });
         await until('team 1 closest on the host', async () =>
-            /^🟢 Team 1: 3123456000/.test(await panel(quiz, 'numbersPanel.teamGuesses')));
+            /^🥇 Team 1: 3123456000/.test(await panel(quiz, 'numbersPanel.teamGuesses')));
         await reveal(quiz);
         await reveal(quiz);
         await until('the round to be scored', () => quiz.host.read(NUMBERS + '.scored'));

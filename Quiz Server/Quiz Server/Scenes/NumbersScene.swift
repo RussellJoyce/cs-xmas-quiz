@@ -19,6 +19,8 @@ class NumbersScene: QuizScene {
 	let landSound = Sound.effect("counter_score")
 	private(set) var revealed = false
 	private(set) var scored = false
+	/// Set once the scoring animation has lit the last team, for the tests
+	private(set) var scoringDone = false
 	/// Continuous emitters added by scoring, which have to be cleared on reset.
 	private var emitters = [SKEmitterNode]()
 
@@ -254,7 +256,7 @@ class NumbersScene: QuizScene {
 		})
 
 		//Lowest place first, so the display works its way up to the winner rather than down
-		for place in stride(from: NumbersScene.winColours.count - 1, through: 0, by: -1) {
+		for place in stride(from: Podium.count - 1, through: 0, by: -1) {
 			let teams = placings.filter { $0.place == place }.map { $0.team }
 			if teams.isEmpty {
 				continue
@@ -265,6 +267,7 @@ class NumbersScene: QuizScene {
 			})
 		}
 
+		actions.append(SKAction.run { [weak self] in self?.scoringDone = true })
 		self.run(SKAction.sequence(actions), withKey: "scoring")
 	}
 
@@ -320,20 +323,34 @@ class NumbersScene: QuizScene {
 		}
 	}
 
-	/// Colours a scoring team's box and marker to match its place
+	/// Colours a scoring team's box and marker to match its tier
 	private func light(team: Int, place: Int) {
-		let colour = NumbersScene.winColours[place]
+		let colour = Podium.colours[place]
 		let box = teamBoxes[team]
-		box.light(colour)
+		box.light(colour, ringWidth: NumbersScene.tierRingWidths[place],
+				  glowWidth: NumbersScene.tierGlowWidths[place], scale: NumbersScene.tierBoxScales[place])
 
-		self.run(blopSound)
-		
 		if let marker = markers[team] {
 			marker.disc.strokeColor = colour
-			marker.disc.lineWidth = 7
-			marker.disc.glowWidth = place == 0 ? 8 : 3
-			marker.head.run(SKAction.sequence([SKAction.scale(to: 1.4, duration: 0.12),
-											   SKAction.scale(to: 1.2, duration: 0.2)]))
+			//The marker's disc is smaller than Wavelength's, so its ring is too
+			marker.disc.lineWidth = NumbersScene.tierRingWidths[place] * 0.65
+			marker.disc.glowWidth = NumbersScene.tierGlowWidths[place] * 0.65
+			let grow = SKAction.scale(to: NumbersScene.tierMarkerScales[place], duration: 0.2)
+			grow.timingMode = .easeOut
+			marker.head.run(SKAction.sequence([SKAction.scale(to: NumbersScene.tierMarkerScales[place] * 1.15, duration: 0.12),
+											   grow]))
+		}
+
+		if place < 3 {
+			emitters.append(box.addEmitter(named: "BuzzGlow", at: .zero, zPosition: 4, autoRemove: false) {
+				$0.particleColorSequence = nil
+				$0.particleColor = colour
+				$0.particlePositionRange = CGVector(dx: box.size.width + 40, dy: box.size.height + 30)
+				$0.particleSpeed = 10
+				$0.particleBirthRate = CGFloat(25 * (3 - place))
+				$0.particleAlpha = 0.4
+				$0.particleScale = 0.8
+			})
 		}
 
 		//Give winners some stars
@@ -342,26 +359,18 @@ class NumbersScene: QuizScene {
 				//Behind the badge, so the team number still shows through
 				emitters.append(box.addEmitter(named: "locationstar", at: box.badgePosition, zPosition: 5.5, autoRemove: false))
 			}
+			self.run(hornSound)
 			QuizWebSocket.shared?.pulseTeamColour(team)
-		}
-
-		if place < 2 {
-			emitters.append(box.addEmitter(named: "BuzzGlow", at: .zero, zPosition: 4, autoRemove: false) {
-				$0.particlePositionRange = CGVector(dx: box.size.width + 40, dy: box.size.height + 30)
-				$0.particleSpeed = 10
-				$0.particleBirthRate = 70
-				$0.particleAlpha = 0.4
-				$0.particleScale = 0.8
-			})
+		} else {
+			self.run(blopSound)
 		}
 	}
 
-	/// The box colours for each place in `placings`: winner, second place, top half
-	static let winColours = [
-		NSColor(calibratedRed: 0.1, green: 1.0, blue: 0.3, alpha: 0.9),
-		NSColor(calibratedRed: 1.0, green: 1.0, blue: 0.1, alpha: 0.9),
-		NSColor(calibratedRed: 0.6, green: 0.6, blue: 1.0, alpha: 0.9),
-	]
+	/// How a scoring team's box and marker are dressed, by `Podium` tier
+	private static let tierRingWidths: [CGFloat] = [12, 9, 7, 5]
+	private static let tierGlowWidths: [CGFloat] = [10, 6, 3, 0]
+	private static let tierBoxScales: [CGFloat] = [1.12, 1.08, 1.06, 1.04]
+	private static let tierMarkerScales: [CGFloat] = [1.35, 1.20, 1.10, 1.00]
 
 	/// The largest guess, either way, that a team may make. Far beyond any real answer, and small
 	/// enough that the distance between two guesses, and the scale's arithmetic in Double, stay exact.
@@ -373,32 +382,13 @@ class NumbersScene: QuizScene {
 		return overflow || difference == .min ? .max : abs(difference)
 	}
 
-	/// Ranks the teams that guessed by how close they came, closest first. `place` is 0 for the
-	/// winner(s), 1 for second place, 2 for the rest of roughly the top half, and nil for
-	/// everyone else. Shared by the reveal and the controller's live list so they always agree.
+	/// Ranks the teams that guessed by how close they came, closest first, with each team's
+	/// `Podium` tier as its `place`. Shared by the reveal and the controller's live list so they always agree.
 	static func placings(guesses: [Int?], actualAnswer: Int) -> [(team: Int, guess: Int, distance: Int, place: Int?)] {
 		let sorted = guesses.enumerated()
 			.compactMap { team, guess in guess.map { (team: team, guess: $0, distance: distance(from: $0, to: actualAnswer)) } }
 			.sorted { $0.distance < $1.distance }
-		guard let closest = sorted.first else { return [] }
-
-		var places = [Int?](repeating: nil, count: sorted.count)
-		//We need to handle draws, so it isn't as easy as saying that index 0 is the winner, index 1 is the second etc.
-		var win = 0
-		var lastDist = closest.distance //Will be 0 if someone guessed correctly
-		for (teNo, entry) in sorted.enumerated() {
-			if win == 0 || win == 1 {
-				if entry.distance > lastDist {
-					win = win + 1
-					lastDist = entry.distance
-				}
-			} else {
-				if teNo > (sorted.count / 2 - 1) && entry.distance != sorted[teNo-1].distance {
-					break
-				}
-			}
-			places[teNo] = win
-		}
+		let places = Podium.tiers(sortedDistances: sorted.map { $0.distance })
 		return zip(sorted, places).map { ($0.team, $0.guess, $0.distance, $1) }
 	}
 
@@ -642,6 +632,7 @@ class NumbersScene: QuizScene {
 		self.removeAction(forKey: "scoring")
 		self.revealed = false
 		self.scored = false
+		self.scoringDone = false
 
 		for team in 0..<Settings.shared.numTeams {
 			teamGuesses[team] = nil
@@ -756,6 +747,7 @@ private final class NumberBoxNode: SKNode {
 		numberLabel.text = ""
 		bgBox.strokeColor = NSColor.white
 		bgBox.lineWidth = 3
+		bgBox.glowWidth = 0
 		setPlaying(isPlaying)
 	}
 
@@ -786,10 +778,14 @@ private final class NumberBoxNode: SKNode {
 		}]))
 	}
 
-	/// Scored: the box takes the colour of its place and stands slightly proud of the rest
-	func light(_ colour: NSColor) {
+	/// Scored: the box takes the colour of its tier, with a ring in a deeper shade of it so that
+	/// silver and the top half still stand out from an unscored box, and stands proud of the rest
+	func light(_ colour: NSColor, ringWidth: CGFloat, glowWidth: CGFloat, scale: CGFloat) {
 		bgBox.run(SKAction.colorTransitionAction(fromColor: bgBox.fillColor, toColor: colour))
-		self.run(SKAction.scale(to: 1.08, duration: 0.4))
+		bgBox.strokeColor = colour.blended(withFraction: 0.45, of: .black) ?? colour
+		bgBox.lineWidth = ringWidth
+		bgBox.glowWidth = glowWidth
+		self.run(SKAction.scale(to: scale, duration: 0.4))
 	}
 
 	/// Did not score: it sinks back without disappearing, so the room can still read it
@@ -862,10 +858,8 @@ class NumbersPanel: NSObject, RoundPanel, NSTextFieldDelegate {
 			}.joined(separator: "\n")
 			return
 		}
-		let marks = ["🟢", "🟡", "🔵"]
 		teamGuesses.stringValue = NumbersScene.placings(guesses: scene.countedGuesses, actualAnswer: answer).map { entry in
-			let mark = entry.place.map { marks[$0] } ?? "⚪️"
-			return "\(mark) Team \(entry.team + 1): \(entry.guess)  (off by \(entry.distance))"
+			return "\(Podium.mark(entry.place)) Team \(entry.team + 1): \(entry.guess)  (off by \(entry.distance))"
 		}.joined(separator: "\n")
 	}
 

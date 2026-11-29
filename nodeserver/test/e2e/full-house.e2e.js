@@ -196,6 +196,8 @@ quizScenarios('fourteen teams', { teams: TEAMS }, scenario => {
         await fits(quiz, 'with the guesses up');
         await quiz.host.click('numbersPanel.showAnswers:');
         await until('the round to be scored', () => quiz.host.read('quizDisplay.numbersScene.scored'));
+        //Every tier, the plain top half included, gets lit before this is set
+        await until('every scoring team to be lit', () => quiz.host.read('quizDisplay.numbersScene.scoringDone'), 15000);
         await fits(quiz, 'once scored');
     });
 
@@ -268,6 +270,7 @@ quizScenarios('fourteen teams', { teams: TEAMS }, scenario => {
         const outBy = [...placings.matchAll(/out by (\d+)/g)].map(m => Number(m[1]));
         assert.strictEqual(outBy.length, TEAMS, placings);
         assert.deepStrictEqual(outBy, shown.map(v => Math.abs(v - target)).sort((a, b) => a - b), placings);
+        await until('every scoring team to be lit', () => quiz.host.read('quizDisplay.wavelengthScene.scoringDone'), 15000);
         await fits(quiz, 'once scored');
     });
 

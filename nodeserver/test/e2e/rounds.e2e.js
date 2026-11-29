@@ -157,7 +157,7 @@ quizScenarios('answer rounds', { teams: 3 }, scenario => {
         await three.answerText('90');
         await until('the ranking on the host', async () => {
             const text = await panelText(quiz, 'numbersPanel.teamGuesses');
-            return /🟢 Team 1: 40 +\(off by 10\)/.test(text) && /🟢 Team 2: 60/.test(text) && /Team 3: 90 +\(off by 40\)/.test(text);
+            return /🥇 Team 1: 40 +\(off by 10\)/.test(text) && /🥇 Team 2: 60/.test(text) && /Team 3: 90 +\(off by 40\)/.test(text);
         });
         for(const n of [40, 60, 90]) {
             assert.ok(!(await quiz.host.visibleText()).includes(String(n)), n + ' is still hidden');

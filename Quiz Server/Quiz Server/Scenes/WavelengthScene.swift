@@ -19,6 +19,8 @@ class WavelengthScene: QuizScene {
 	private(set) var revealed = false
 	private(set) var swept = false
 	private(set) var scored = false
+	/// Set once the scoring animation has lit the last team, for the tests
+	private(set) var scoringDone = false
 	/// The number the sweep actually ran to, which is what scoring is judged against.
 	private var sweptTarget: Int?
 
@@ -53,24 +55,10 @@ class WavelengthScene: QuizScene {
 		let anchorX: CGFloat
 	}
 
-	/// How a scoring team's marker is dressed, best first: gold, silver, bronze, and then
-	/// everything else that made the top half.
-	private static let tierColours = [
-		NSColor(calibratedRed: 1.00, green: 0.84, blue: 0.00, alpha: 1),
-		NSColor(calibratedRed: 0.85, green: 0.87, blue: 0.90, alpha: 1),
-		NSColor(calibratedRed: 0.80, green: 0.50, blue: 0.20, alpha: 1),
-		NSColor.white
-	]
+	/// How a scoring team's marker is dressed, by `Podium` tier
 	private static let tierScales: [CGFloat] = [1.35, 1.20, 1.10, 1.00]
 	private static let tierRingWidths: [CGFloat] = [12, 9, 7, 5]
 	private static let tierGlowWidths: [CGFloat] = [10, 6, 3, 0]
-
-	private static let tierNames = ["1st", "2nd", "3rd", "Top half"]
-	
-	static func tierName(_ tier: Int?) -> String {
-		guard let tier = tier, tierNames.indices.contains(tier) else { return "no score" }
-		return tierNames[tier]
-	}
 
 	/// How one team did, once Score has been pressed a second time. Ordered best first, and
 	/// includes teams that did not score, with a nil `tier`.
@@ -432,26 +420,10 @@ class WavelengthScene: QuizScene {
 			.compactMap { (team, guess) in guess.map { (team: team, guess: $0, distance: abs($0 - target)) } }
 			.filter { isParticipating($0.team) }
 			.sorted { $0.distance < $1.distance }
-		guard !ranked.isEmpty else { return [] }
-
-		//The top half by count
-		var cut = max(1, ranked.count / 2)
-		while cut < ranked.count && ranked[cut].distance == ranked[cut - 1].distance {
-			cut += 1
+		let tiers = Podium.tiers(sortedDistances: ranked.map { $0.distance })
+		return zip(ranked, tiers).map { entry, tier in
+			Placing(team: entry.team, guess: entry.guess, distance: entry.distance, tier: tier)
 		}
-
-		var result = [Placing]()
-		var tier = 0
-		for i in 0..<ranked.count {
-			if i > 0 && ranked[i].distance > ranked[i - 1].distance {
-				tier += 1
-			}
-			result.append(Placing(team: ranked[i].team,
-								  guess: ranked[i].guess,
-								  distance: ranked[i].distance,
-								  tier: i < cut ? min(tier, WavelengthScene.tierColours.count - 1) : nil))
-		}
-		return result
 	}
 
 	/// Shows who scored: a band spreads out from the target to mark how close you had to be
@@ -484,7 +456,7 @@ class WavelengthScene: QuizScene {
 		})
 
 		//Lowest tier first, so the display works its way up to the winner rather than down
-		for tier in stride(from: WavelengthScene.tierColours.count - 1, through: 0, by: -1) {
+		for tier in stride(from: Podium.count - 1, through: 0, by: -1) {
 			let inTier = markers.values.filter { tiers[$0.team] == tier }
 			if inTier.isEmpty {
 				continue
@@ -496,6 +468,7 @@ class WavelengthScene: QuizScene {
 			})
 		}
 
+		actions.append(SKAction.run { [weak self] in self?.scoringDone = true })
 		self.run(SKAction.sequence(actions), withKey: "scoring")
 	}
 
@@ -531,7 +504,7 @@ class WavelengthScene: QuizScene {
 	}
 
 	private func lightMarker(_ marker: Marker, tier: Int) {
-		marker.disc.strokeColor = WavelengthScene.tierColours[tier]
+		marker.disc.strokeColor = Podium.colours[tier]
 		marker.disc.lineWidth = WavelengthScene.tierRingWidths[tier]
 		marker.disc.glowWidth = WavelengthScene.tierGlowWidths[tier]
 
@@ -545,7 +518,7 @@ class WavelengthScene: QuizScene {
 		if tier < 3 {
 			marker.node.addEmitter(named: "BuzzGlow", at: .zero, zPosition: -2, autoRemove: false) {
 				$0.particleColorSequence = nil
-				$0.particleColor = WavelengthScene.tierColours[tier]
+				$0.particleColor = Podium.colours[tier]
 				$0.particlePositionRange = CGVector(dx: 90, dy: 90)
 				$0.particleBirthRate = CGFloat(10 * (3 - tier))
 				$0.particleAlpha = 0.5
@@ -669,6 +642,7 @@ class WavelengthScene: QuizScene {
 		revealed = false
 		swept = false
 		scored = false
+		scoringDone = false
 		sweptTarget = nil
 		placings.removeAll()
 		teamGuesses = [Int?](repeating: nil, count: Settings.shared.numTeams)
@@ -802,7 +776,7 @@ class WavelengthPanel: NSObject, RoundPanel {
 		let placings = scene.placings
 		if !placings.isEmpty {
 			teamGuesses?.string = placings.map { placing in
-				"\(WavelengthScene.tierName(placing.tier)) — Team \(placing.team + 1): \(placing.guess) (out by \(placing.distance))"
+				"\(Podium.name(placing.tier)) — Team \(placing.team + 1): \(placing.guess) (out by \(placing.distance))"
 			}.joined(separator: "\n")
 			return
 		}

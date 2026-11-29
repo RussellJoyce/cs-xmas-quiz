@@ -370,17 +370,18 @@ class WikiRaceScene: QuizScene {
 			return
 		}
 
-		box.guessLabel.text = state.hasStarted ? state.title : "…"
+		box.guessLabel.text = state.hasStarted ? state.title : ""
 		box.singleLabel.text = ""
 
-		var detail = "\(state.hops) hop\(state.hops == 1 ? "" : "s")"
+		//var detail = "\(state.hops) hop\(state.hops == 1 ? "" : "s")    "
+		var detail = ""
 		if let standing = raceStandings.first(where: { $0.team == team }), standing.away >= 0 {
 			//Once the race is over a team is scored on the closest it got, so that is what is shown
 			if showDistance {
-				detail += "   •   got to \(standing.away) away at \(timeString(standing.seconds))"
+				detail += "Got to \(standing.away) away at \(timeString(standing.seconds))"
 			}
 		} else if showDistance && state.away >= 0 {
-			detail += "   •   \(state.away) away"
+			detail += "\(state.away) away"
 		}
 		box.roundLabel.text = state.hasStarted ? detail : ""
 		styleForReveal(team)
@@ -440,7 +441,7 @@ class WikiRaceScene: QuizScene {
 		QuizWebSocket.shared?.ledsOff()
 		startTitle = ""
 		targetTitle = ""
-		titleLabel.text = "Wikirace"
+		titleLabel.text = ""
 		targetLabel.text = ""
 		resetTeams()
 		setParticipating(participating)
