@@ -52,8 +52,14 @@ void print_wifi_details() {
 	net_print_details();
 }
 
+//Red while joining WiFi, green once joined, until the first animation or command
+static void show_joined() {
+	setLEDsNoAnim(RgbColor(0,128,0));
+}
+
 void connectWifi() {
 	setLEDsNoAnim(RgbColor(128,0,0));
+	net_on_join(show_joined);
 	net_begin(HOSTNAME, NULL);
 }
 

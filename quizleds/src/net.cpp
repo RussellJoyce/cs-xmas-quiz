@@ -5,7 +5,6 @@
 #include "esp_websocket_client.h"
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
-#include <animation.h>
 
 //Commands arrive on the websocket client's task and are parsed later from loop()
 #define COMMAND_MAX_LEN 64
@@ -71,6 +70,7 @@ static net_state state = NET_OFF;
 static int cred = 0;                //The network being tried, or joined
 static unsigned long join_start = 0;
 static bool joined = false;
+static net_join_callback join_callback = NULL;
 
 static void start_join(int i) {
 	cred = i;
@@ -93,7 +93,7 @@ static void step_join() {
 		state = NET_CONNECTED;
 		joined = true;
 
-		setLEDsNoAnim(RgbColor(0,128,0));
+		if(join_callback != NULL) join_callback();
 
 		connect_websocket();
 		return;
@@ -104,6 +104,10 @@ static void step_join() {
 	//station is still trying to connect.
 	WiFi.disconnect();
 	start_join((cred + 1) % NUM_CREDS);
+}
+
+void net_on_join(net_join_callback callback) {
+	join_callback = callback;
 }
 
 void net_begin(const char *hostname, const char *query) {

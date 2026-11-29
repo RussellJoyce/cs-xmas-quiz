@@ -7,6 +7,11 @@
 // the caller's animation keeps running while it joins or rejoins.
 
 typedef void (*net_command_handler)(char *data, int length);
+typedef void (*net_join_callback)();
+
+// Called from net_tick() each time WiFi is joined, before the websocket is opened. The
+// string uses it to show it is on the network; this file knows nothing of either board's LEDs.
+void net_on_join(net_join_callback callback);
 
 // Start joining the networks in credentials.h in turn, until one answers, then open the
 // websocket. Returns at once; net_tick() does the rest. `query`, if not NULL, is added to the websocket URI's query string (e.g. "tree=d62534"),
