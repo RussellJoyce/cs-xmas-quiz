@@ -276,7 +276,7 @@ class CategoriesScene: QuizScene {
 
 		//No entrance effects: they are too much beside the board
 		let box = isFirst
-			? BuzzerTeamNode(team: team, width: 340, height: 110, fontSize: 64, addGlow: true,
+			? BuzzerTeamNode(team: team, width: 340, height: 110, fontSize: 64, addGlow: false,
 							 entranceFlash: false, style: .glossy)
 			: BuzzerTeamNode(team: team, width: 290, height: 72, fontSize: 44,
 							 entranceFlash: false, style: .glossy)
