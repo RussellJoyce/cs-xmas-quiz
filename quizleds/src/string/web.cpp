@@ -53,6 +53,7 @@ void print_wifi_details() {
 }
 
 void connectWifi() {
+	setLEDsNoAnim(RgbColor(128,0,0));
 	net_begin(HOSTNAME, NULL);
 }
 

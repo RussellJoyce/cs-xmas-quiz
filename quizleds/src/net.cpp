@@ -5,6 +5,7 @@
 #include "esp_websocket_client.h"
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
+#include <animation.h>
 
 //Commands arrive on the websocket client's task and are parsed later from loop()
 #define COMMAND_MAX_LEN 64
@@ -91,6 +92,9 @@ static void step_join() {
 		Serial.println("Wifi started");
 		state = NET_CONNECTED;
 		joined = true;
+
+		setLEDsNoAnim(RgbColor(0,128,0));
+
 		connect_websocket();
 		return;
 	}
