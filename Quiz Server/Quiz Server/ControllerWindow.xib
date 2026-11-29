@@ -40,6 +40,7 @@
                 <outlet property="quieterBuzzes" destination="EOs-rc-2CU" id="OZm-0m-IfW"/>
                 <outlet property="quizAdminPanel" destination="Qap-nl-obj" id="Qap-nl-ref"/>
                 <outlet property="repairWarningLabel" destination="Vsw-nV-o5k" id="Rpr-wn-out"/>
+                <outlet property="resetRoundButton" destination="eaX-tb-WDD" id="rsB-Ou-t01"/>
                 <outlet property="resyncModeBtn" destination="Rsy-md-btn" id="Rsy-md-out"/>
                 <outlet property="scoresPanel" destination="Scp-nl-obj" id="Scp-nl-ref"/>
                 <outlet property="sidebarTable" destination="SBx-02-s02" id="SBy-03-c03"/>
@@ -61,7 +62,6 @@
                 <outlet property="st9" destination="1ki-Xu-4az" id="80T-gU-iVo"/>
                 <outlet property="tabView" destination="SaY-do-P3f" id="ldq-kO-31n"/>
                 <outlet property="tabitemBuzzers" destination="zkE-YU-uHw" id="tqo-kG-iLP"/>
-                <outlet property="resetRoundButton" destination="eaX-tb-WDD" id="rsB-Ou-t01"/>
                 <outlet property="tabitemCategories" destination="Cat-tb-i00" id="Cat-ou-t00"/>
                 <outlet property="tabitemDisconnect" destination="VmW-2i-xzJ" id="MCj-00-v00"/>
                 <outlet property="tabitemGeography" destination="MCw-dI-hrf" id="bN4-Xw-l7Y"/>
@@ -250,8 +250,6 @@
                         <buttonCell key="cell" type="bevel" title="Reset Round" bezelStyle="regularSquare" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="ywk-Xt-1pH">
                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
                             <font key="font" metaFont="systemBold" size="28"/>
-                            <string key="keyEquivalent">r</string>
-                            <modifierMask key="keyEquivalentModifierMask" option="YES" command="YES"/>
                         </buttonCell>
                         <connections>
                             <action selector="resetRound:" target="-2" id="Qao-Of-GS1"/>
@@ -263,8 +261,6 @@
                         <buttonCell key="cell" type="smallSquare" title="Disable Buzzers" bezelStyle="smallSquare" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="e9Q-CT-hxb">
                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES" changeBackground="YES" changeGray="YES"/>
                             <font key="font" metaFont="systemBold" size="17"/>
-                            <string key="keyEquivalent">d</string>
-                            <modifierMask key="keyEquivalentModifierMask" option="YES" command="YES"/>
                         </buttonCell>
                         <connections>
                             <action selector="disableAllBuzzers:" target="-2" id="FkQ-Ee-Krv"/>
@@ -2715,7 +2711,7 @@ Answers</string>
                                                 <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                             </textFieldCell>
                                         </textField>
-                                        <button tag="0" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Qaq-01-btn">
+                                        <button verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Qaq-01-btn">
                                             <rect key="frame" x="460" y="140" width="200" height="20"/>
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                             <buttonCell key="cell" type="radio" title="⚫ Off" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="Qaq-01-cel">
