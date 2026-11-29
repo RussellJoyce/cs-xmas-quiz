@@ -221,7 +221,7 @@ class BuzzerScene: QuizScene {
 	
 	override func reset() {
 		if !(timer != nil && timer!.isValid) {
-			QuizWebSocket.shared?.ledsOff();
+			QuizWebSocket.shared?.waitingLights();
 		}
 		teamEnabled = [Bool](repeating: true, count: Settings.shared.numTeams)
 		buzzNumber = 0
@@ -299,7 +299,7 @@ class BuzzerScene: QuizScene {
 	}
 	
 	func stopTimer() {
-		QuizWebSocket.shared?.ledsOff()
+		QuizWebSocket.shared?.waitingLights()
 		timer?.invalidate()
 	}
 	

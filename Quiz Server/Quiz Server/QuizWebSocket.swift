@@ -82,6 +82,10 @@ class QuizWebSocket: NSObject, URLSessionWebSocketDelegate {
 	/// Private, so every outbound message has to go through `QuizCommand` or one of the
 	/// LED helpers below rather than being spelled out at the call site.
 	private func send(_ text: String) {
+		//Any other string command replaces the waiting animation; the team count does not show
+		if text.hasPrefix("le") && !text.hasPrefix("len") {
+			stringIsWaiting = false
+		}
 		sendToUSBTrees(text)
 		guard state == .connected, let current = task else { return }
 		current.send(.string(text)) { [weak self] error in
@@ -290,6 +294,18 @@ class QuizWebSocket: NSObject, URLSessionWebSocketDelegate {
 	func idleLights() {
 		stringAnimation(Settings.shared.idleStringAnimation)
 		treeAnimation(Settings.shared.idleTreeAnimation)
+	}
+
+	/// True while the string shows the waiting animation, so that a new choice on the Quiz
+	/// Admin panel can replace it. Cleared by any later string command.
+	private(set) var stringIsWaiting = false
+
+	/// A round gone blank, waiting for a question or an answer: the string plays the animation
+	/// chosen on the Quiz Admin panel (which may be off) and the trees go dark
+	func waitingLights() {
+		stringAnimation(Settings.shared.questionStringAnimation)
+		treeAnimation(.off)
+		stringIsWaiting = true
 	}
 
 	/// Trigger a random buzzer animation for team (0-based)

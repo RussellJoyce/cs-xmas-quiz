@@ -59,6 +59,8 @@ final class Settings {
 
 	/// Played on the LED string by every idle scene
 	var idleStringAnimation = QuizWebSocket.StringAnimation.megamas
+	/// Played on the LED string while a round is blank, waiting for a question or answer
+	var questionStringAnimation = QuizWebSocket.StringAnimation.off
 	/// Played on the desk trees by every idle scene
 	var idleTreeAnimation = QuizWebSocket.TreeAnimation.megamasTrees
 	/// Global brightness of every tree, 0-255, in every round. The firmware starts at 128.

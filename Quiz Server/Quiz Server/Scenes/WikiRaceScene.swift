@@ -438,7 +438,7 @@ class WikiRaceScene: QuizScene {
 	}
 
 	override func reset() {
-		QuizWebSocket.shared?.ledsOff()
+		QuizWebSocket.shared?.waitingLights()
 		startTitle = ""
 		targetTitle = ""
 		titleLabel.text = ""

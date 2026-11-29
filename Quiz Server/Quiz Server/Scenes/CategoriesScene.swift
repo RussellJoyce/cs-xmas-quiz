@@ -295,7 +295,7 @@ class CategoriesScene: QuizScene {
 		buzzBoxes.removeAll()
 		buzzes.removeAll()
 		teamEnabled = [Bool](repeating: true, count: Settings.shared.numTeams)
-		QuizWebSocket.shared?.ledsOff()
+		QuizWebSocket.shared?.waitingLights()
 	}
 
 

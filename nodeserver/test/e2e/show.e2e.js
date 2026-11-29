@@ -42,6 +42,36 @@ quizScenarios('host rounds', { teams: 3 }, scenario => {
         assert.strictEqual(await setting('idleStringAnimation'), 'oldLights');
     });
 
+    scenario('quiz admin: the question animation plays while a round is blank, now and when it next goes blank', async quiz => {
+        const lastAnimation = () => quiz.leds.filter(m => m.startsWith('a')).pop();
+        const setting = name => quiz.host.read('quizAdminPanel.settings.' + name);
+
+        assert.strictEqual(await setting('questionStringAnimation'), 'off', 'Off is the default');
+        await quiz.round('buzzers');
+        await until('the LEDs off', () => lastAnimation() === 'a00');
+
+        //Live while the round is blank
+        await quiz.host.click('tabitemQuizAdmin');
+        await quiz.host.click('quizAdminPanel.questionStringAnimationChosen:#4');
+        await until('Embers on the LEDs', () => lastAnimation() === 'a04');
+
+        //Not while an idle round has the string. The settings outlive a scenario, so the
+        //idle animation is set here rather than assumed.
+        await quiz.round('idleSnow');
+        await quiz.host.click('tabitemQuizAdmin');
+        await quiz.host.click('quizAdminPanel.stringAnimationChosen:#1');
+        await until('Megamas on the LEDs', () => lastAnimation() === 'a01');
+        await quiz.host.click('quizAdminPanel.questionStringAnimationChosen:#3');
+        await quiz.host.settled();
+        assert.strictEqual(lastAnimation(), 'a01', 'the idle round keeps Megamas');
+
+        //Picked up by the next round to go blank
+        const before = quiz.leds.length;
+        await quiz.round('buzzers');
+        await until('Swell on the LEDs', () => quiz.leds.slice(before).includes('a03'));
+        assert.strictEqual(await setting('questionStringAnimation'), 'swell');
+    });
+
     scenario('quiz admin: the tree brightness is sent on connecting and as it moves', async quiz => {
         const lastBrightness = () => quiz.wire.filter(w => w.dir === 'host→srv' && w.msg.startsWith('ltg')).map(w => w.msg).pop();
         await until('the default brightness on connecting', () => lastBrightness() === 'ltg128');

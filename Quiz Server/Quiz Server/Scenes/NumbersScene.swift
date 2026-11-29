@@ -628,7 +628,7 @@ class NumbersScene: QuizScene {
 	//--------------------------------------------------------------------------------------------------------------------------
 
 	override func reset() {
-		QuizWebSocket.shared?.ledsOff()
+		QuizWebSocket.shared?.waitingLights()
 		self.removeAction(forKey: "scoring")
 		self.revealed = false
 		self.scored = false

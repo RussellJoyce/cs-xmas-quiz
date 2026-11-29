@@ -28,6 +28,8 @@ class QuizAdminPanel: NSObject {
 			switch radio.action {
 			case #selector(stringAnimationChosen(_:)):
 				radio.state = radio.tag == settings.idleStringAnimation.rawValue ? .on : .off
+			case #selector(questionStringAnimationChosen(_:)):
+				radio.state = radio.tag == settings.questionStringAnimation.rawValue ? .on : .off
 			case #selector(treeAnimationChosen(_:)):
 				radio.state = radio.tag == settings.idleTreeAnimation.rawValue ? .on : .off
 			default:
@@ -46,10 +48,23 @@ class QuizAdminPanel: NSObject {
 		}
 	}
 
+	/// Only a round that is blank right now is showing the waiting animation. The rest pick
+	/// it up the next time they go blank.
+	private func applyWaitingLights() {
+		guard let socket = QuizWebSocket.shared, socket.stringIsWaiting else { return }
+		socket.waitingLights()
+	}
+
 	@IBAction func stringAnimationChosen(_ sender: NSButton) {
 		guard let animation = QuizWebSocket.StringAnimation(rawValue: sender.tag) else { return }
 		settings.idleStringAnimation = animation
 		applyIdleLights()
+	}
+
+	@IBAction func questionStringAnimationChosen(_ sender: NSButton) {
+		guard let animation = QuizWebSocket.StringAnimation(rawValue: sender.tag) else { return }
+		settings.questionStringAnimation = animation
+		applyWaitingLights()
 	}
 
 	@IBAction func treeAnimationChosen(_ sender: NSButton) {

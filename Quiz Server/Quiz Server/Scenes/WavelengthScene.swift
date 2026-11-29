@@ -633,7 +633,7 @@ class WavelengthScene: QuizScene {
 	//--------------------------------------------------------------------------------------------------------------------------
 
 	override func reset() {
-		QuizWebSocket.shared?.ledsOff()
+		QuizWebSocket.shared?.waitingLights()
 		self.removeAction(forKey: "sweep")
 		self.removeAction(forKey: "scoring")
 		counterPlayer?.stop()

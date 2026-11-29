@@ -210,7 +210,7 @@ class TextScene: QuizScene {
 	}
 	
 	override func reset() {
-		QuizWebSocket.shared?.ledsOff()
+		QuizWebSocket.shared?.waitingLights()
 		revealedWithRoundNumbers = nil
 		for team in 0..<Settings.shared.numTeams {
 			teamGuesses[team] = nil

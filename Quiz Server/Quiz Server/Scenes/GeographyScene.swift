@@ -241,7 +241,7 @@ class GeographyScene: QuizScene {
 
 
 	override func reset() {
-		QuizWebSocket.shared?.ledsOff()
+		QuizWebSocket.shared?.waitingLights()
 		answering = false
 		teamguesses = []
 		for _ in 0 ..< Settings.shared.numTeams {

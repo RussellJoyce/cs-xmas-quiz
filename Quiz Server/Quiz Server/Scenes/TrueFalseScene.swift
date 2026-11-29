@@ -91,7 +91,7 @@ class TrueFalseScene: QuizScene {
 		self.time = TrueFalseScene.TIMEOUT
 		self.counting = false
 		self.stopFire();
-		QuizWebSocket.shared?.ledsOff()
+		QuizWebSocket.shared?.waitingLights()
 		QuizWebSocket.shared?.send(.trueFalseMode(mode))
 		//"ha" clears a selection already lit on the teams' phones
 		QuizWebSocket.shared?.send(.clearEmphasis)

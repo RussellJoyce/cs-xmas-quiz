@@ -372,7 +372,7 @@ class MusicScene: QuizScene {
 
 	func pause() {
 		pausePlayer()
-		QuizWebSocket.shared?.ledsOff()
+		QuizWebSocket.shared?.waitingLights()
 	}
 
 	private func pausePlayer() {
