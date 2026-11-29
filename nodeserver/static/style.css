@@ -357,10 +357,19 @@ body {
     100% {background-color:white;}
 }
 
+/* The box's natural width (20 characters at 50px) is wider than a phone in portrait, so cap
+   it, and the form around it, at the width of the view. Wider screens are unaffected. */
+#textform {
+    max-width: 100%;
+    min-width: 0;
+}
+
 #textbox {
     font-size: 50px;
     border-radius:6px;
     animation-duration: 0.4s;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 
 /* A team that is out. Matches the grey the other buttons go to. */
