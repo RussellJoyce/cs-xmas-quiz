@@ -115,7 +115,7 @@ quizScenarios('host rounds', { teams: 3 }, scenario => {
         await quiz.host.click('timerPanel.decrement:');
         assert.strictEqual(await quiz.host.read('quizDisplay.timerScene.correct'), 1);
 
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
         assert.strictEqual(await time(), 60);
         assert.strictEqual(await quiz.host.read('quizDisplay.timerScene.correct'), 0);
     });

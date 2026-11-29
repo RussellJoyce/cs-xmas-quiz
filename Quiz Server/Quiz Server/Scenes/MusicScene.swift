@@ -568,6 +568,14 @@ class MusicPanel: NSObject, RoundPanel {
 		scene.nextTeam()
 	}
 
+	/// A reset rewinds the track, so ask once it is part way through. The buzzes do not count,
+	/// as Play clears them anyway.
+	var resetDiscardsWork: Bool {
+		guard scene.isLoaded, scene.playhead > 0 else { return false }
+		if let duration = scene.duration, scene.playhead >= duration - 0.1 { return false }
+		return true
+	}
+
 	/// Pauses if playing, otherwise plays, which also clears the buzzes
 	@IBAction func playPause(_ sender: AnyObject) {
 		if scene.isPlaying {

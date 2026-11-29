@@ -200,6 +200,9 @@ class ScoresPanel: NSObject, RoundPanel {
 
 	private var scene: ScoresScene { host.quizDisplay.scoresScene }
 
+	/// Part way through showing the scores. The text stays put, so this only loses the place.
+	var resetDiscardsWork: Bool { scene.displayIndex > 0 && scene.displayIndex < scene.scores.count }
+
 	func connectControls() {
 		scene.output = output
 	}

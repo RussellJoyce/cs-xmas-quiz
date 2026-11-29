@@ -121,7 +121,7 @@ quizScenarios('when things go wrong', { teams: 3 }, scenario => {
         //The host restarting a question puts up the same image again, and goes through a reset
         await quiz.tapped(1, 'ii', one.map);
         assert.ok(await one.pin.isVisible(), 'the pin goes back in');
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
         await until('the reset to clear the pin', async () => !(await one.pin.isVisible()));
     });
 

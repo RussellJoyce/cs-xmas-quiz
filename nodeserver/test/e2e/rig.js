@@ -168,6 +168,12 @@ class Host {
     }
 
     click(path) { return this.command('click', path); }
+
+    //Reset Round, pressed again if it asks "Sure?" because the reset would throw answers away
+    async resetRound() {
+        await this.click('resetRound:');
+        if(await this.read('resetArmed')) await this.click('resetRound:');
+    }
     set(path, value) { return this.command('set', path, value); }
     read(path) { return this.command('read', path); }
     scene() { return this.command('scene'); }
@@ -597,7 +603,7 @@ async function startQuiz(options) {
             async round(name, phonesToCheck) {
                 const round = ROUNDS[name];
                 //Not by scene, as the old one is still on show during the transition
-                if((await host.scene()).round === name) await host.click('resetRound:');
+                if((await host.scene()).round === name) await host.resetRound();
                 else await host.click(round.tab);
                 await until('the ' + round.scene, async () => (await host.scene()).scene === round.scene);
                 for(const n of phonesToCheck || phones.keys()) {

@@ -94,7 +94,7 @@ quizScenarios('music', {
     });
 
     scenario('reset clears the buzzes and goes back to the start, keeping the track', async quiz => {
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
         await until('the buzzes to clear', async () => (await buzzes(quiz)).length === 0);
         assert.strictEqual(await loaded(quiz), 'audio');
         await statusShows(quiz, '■ At start');

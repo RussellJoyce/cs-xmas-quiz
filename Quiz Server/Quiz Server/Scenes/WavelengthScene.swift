@@ -731,6 +731,12 @@ class WavelengthPanel: NSObject, RoundPanel {
 		updateRollEnabled()
 	}
 
+	/// A target has been rolled or guesses are in, and scoring has not finished. A reset loses
+	/// the rolled target too, which matters once the clue for it has been given.
+	var resetDiscardsWork: Bool {
+		(target != nil || scene.teamGuesses.contains { $0 != nil }) && !scene.scoringDone
+	}
+
 	/// The roll button starts the numbers spinning and the next press stops them
 	@IBAction func roll(_ sender: NSButton) {
 		if rollTimer != nil {

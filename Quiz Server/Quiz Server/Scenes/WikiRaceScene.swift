@@ -509,6 +509,9 @@ class WikiRacePanel: NSObject, RoundPanel {
 		}
 	}
 
+	/// A race has started and its standings are not yet on screen. A reset mid-race ends it for everyone.
+	var resetDiscardsWork: Bool { raceStarted != nil && scene.revealedOrder.isEmpty }
+
 	/// Only the display changes: the phones and the server know nothing until Start Race.
 	@IBAction func show(_ sender: Any) {
 		let index = questionSelector.indexOfSelectedItem

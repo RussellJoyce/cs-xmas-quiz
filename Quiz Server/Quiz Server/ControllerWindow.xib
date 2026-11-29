@@ -61,6 +61,7 @@
                 <outlet property="st9" destination="1ki-Xu-4az" id="80T-gU-iVo"/>
                 <outlet property="tabView" destination="SaY-do-P3f" id="ldq-kO-31n"/>
                 <outlet property="tabitemBuzzers" destination="zkE-YU-uHw" id="tqo-kG-iLP"/>
+                <outlet property="resetRoundButton" destination="eaX-tb-WDD" id="rsB-Ou-t01"/>
                 <outlet property="tabitemCategories" destination="Cat-tb-i00" id="Cat-ou-t00"/>
                 <outlet property="tabitemDisconnect" destination="VmW-2i-xzJ" id="MCj-00-v00"/>
                 <outlet property="tabitemGeography" destination="MCw-dI-hrf" id="bN4-Xw-l7Y"/>

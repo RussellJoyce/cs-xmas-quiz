@@ -63,6 +63,9 @@ class TextScene: QuizScene {
 	/// Whether the answers are on screen, and if so how they were put there
 	private var revealedWithRoundNumbers: Bool?
 
+	var isRevealed: Bool { revealedWithRoundNumbers != nil }
+	var hasGuesses: Bool { teamGuesses.contains { $0 != nil } }
+
 	func roundPoints(_ roundid : Int) -> String {
 		switch(roundid) {
 		case 1:
@@ -270,6 +273,10 @@ class TextPanel: NSObject, RoundPanel {
 	}
 
 	var acceptingTextAnswers: Bool { allowAnswers.state == .on }
+
+	/// Guesses are in but not revealed. Teams re-entering after a reset would be marked at the
+	/// current clue, losing the points for answering early.
+	var resetDiscardsWork: Bool { scene.hasGuesses && !scene.isRevealed }
 
 	func receive(textGuess: String, from team: Int) {
 		scene.teamGuess(teamid: team,

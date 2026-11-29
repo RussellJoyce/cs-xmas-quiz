@@ -64,7 +64,7 @@ quizScenarios('trying to break the buzzer', { teams: 7 }, scenario => {
         await quiz.host.click('buzzerPanel.nextTeam:');
         assert.deepStrictEqual(await buzzes(quiz), [0, 1, 2]);
 
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
         assert.strictEqual(await nextTeamLive(), false, 'after a reset');
     });
 
@@ -194,7 +194,7 @@ quizScenarios('trying to break the other rounds', { teams: 3 }, scenario => {
         await quiz.host.click('wavelengthPanel.score:');
         assert.strictEqual(await quiz.host.read(WAVE + '.swept'), true);
 
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
         assert.strictEqual(await quiz.host.read(WAVE + '.swept'), false);
         assert.ok((await quiz.host.read('wavelengthPanel.rollButton')).enabled);
         await pause(1000);
@@ -362,7 +362,7 @@ quizScenarios('trying to break the other rounds', { teams: 3 }, scenario => {
         await wall(quiz);
         await pick(quiz, 1, WALL.pet);
         await until('one group', async () => (await quiz.phones[1].wallTileCount('wallSolved')) === 4);
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
         await until('the wall to go', async () => (await quiz.phones[1].wallTile('apple').count()) === 0);
         assert.strictEqual(await quiz.phones[1].wallTileCount('wallSolved'), 0);
         await quiz.rawFrom(1, 'cg1,1,2,3,4');

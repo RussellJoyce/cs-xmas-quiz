@@ -151,7 +151,7 @@ quizScenarios('categories', { teams: 3 }, scenario => {
         await begin(quiz);
         await mark(quiz, 'Malta');
         await seen(quiz, 'Malta');
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
         await gone(quiz, 'Malta');
         await seen(quiz, CATEGORIES.heading);
         assert.strictEqual((await quiz.host.read('categoriesPanel.answerButtons.' + answerIndex('Malta'))).on, false);

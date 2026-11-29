@@ -29,6 +29,10 @@ protocol RoundPanel: AnyObject {
 	/// round change, false for a reset in place
 	func reset(presenting: Bool)
 
+	/// Whether Reset Round would throw away something the host cannot get back, such as answers
+	/// not yet revealed. If so the button asks "Sure?" and needs a second press.
+	var resetDiscardsWork: Bool { get }
+
 	/// Anything a catching-up client needs that belongs to the round
 	var clientRoundState: [ClientState] { get }
 
@@ -50,6 +54,7 @@ extension RoundPanel {
 	func setUp() {}
 	func tearDown() {}
 	func reset(presenting: Bool) {}
+	var resetDiscardsWork: Bool { false }
 	var clientRoundState: [ClientState] { [] }
 	func clientTeamState(team: Int) -> [ClientState] { [] }
 	var acceptingTextAnswers: Bool { false }
@@ -204,6 +209,7 @@ class ControllerWindowController: NSWindowController, NSWindowDelegate, NSTabVie
 	
 	func windowWillClose(_ notification: Notification) {
 		clientListTimer?.invalidate()
+		resetDisarmTimer?.invalidate()
 		panels.values.forEach { $0.tearDown() }
 		socket.ledsOff()
 	}
@@ -388,6 +394,9 @@ class ControllerWindowController: NSWindowController, NSWindowDelegate, NSTabVie
 	/// Puts `round` into its starting state: the scene, the teams' phones, and the host's controls.
 	/// `presenting` is true for a round change, false for a reset in place.
 	func enterRound(_ round: RoundType, presenting: Bool) {
+		//A "Sure?" left over from before would otherwise confirm a reset of whatever comes next
+		disarmReset()
+
 		if presenting {
 			quizDisplay.setRound(round: round) //presents the scene, and resets it on the way in
 		} else {
@@ -420,9 +429,42 @@ class ControllerWindowController: NSWindowController, NSWindowDelegate, NSTabVie
 		selectSidebarRow(for: tabViewItem)
     }
     
+    /// Asks "Sure?" first if the reset would throw away work, as when answers are in but not
+    /// yet revealed. Only this button asks: the other routes into `enterRound` are deliberate.
     @IBAction func resetRound(_ sender: AnyObject) {
-		enterRound(quizDisplay.currentRound, presenting: false)
+		let round = quizDisplay.currentRound
+		if !resetArmed && (panels[round]?.resetDiscardsWork ?? false) {
+			armReset()
+			return
+		}
+		enterRound(round, presenting: false)
     }
+
+	@IBOutlet weak var resetRoundButton: NSButton!
+	/// Set by a first press of Reset Round that would throw work away, until the second press
+	/// or `resetConfirmWindow` seconds have passed
+	private(set) var resetArmed = false
+	private var resetDisarmTimer: Timer?
+	private var resetRoundTitle = ""
+	static let resetConfirmWindow: TimeInterval = 3
+
+	private func armReset() {
+		resetArmed = true
+		resetRoundTitle = resetRoundButton.title
+		resetRoundButton.title = "Sure?"
+		resetDisarmTimer?.invalidate()
+		resetDisarmTimer = Timer.scheduledTimer(withTimeInterval: Self.resetConfirmWindow, repeats: false) { [weak self] _ in
+			self?.disarmReset()
+		}
+	}
+
+	private func disarmReset() {
+		resetDisarmTimer?.invalidate()
+		resetDisarmTimer = nil
+		guard resetArmed else { return }
+		resetArmed = false
+		resetRoundButton.title = resetRoundTitle
+	}
 	
 	//--------------------------------------------------------------------------------------------------------------------------
 	//MARK: - Sidebar

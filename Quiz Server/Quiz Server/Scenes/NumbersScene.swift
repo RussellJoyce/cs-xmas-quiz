@@ -838,6 +838,11 @@ class NumbersPanel: NSObject, RoundPanel, NSTextFieldDelegate {
 
 	var acceptingTextAnswers: Bool { allowAnswers.state == .on }
 
+	/// Guesses are in and have not yet been revealed and scored. Once scored, a reset is just the next question.
+	var resetDiscardsWork: Bool {
+		scene.teamGuesses.contains { $0 != nil } && !scene.scoringDone
+	}
+
 	/// Anything that is not a number, or is a number beyond `largestGuess`, is simply dropped
 	func receive(textGuess: String, from team: Int) {
 		let limit = NumbersScene.largestGuess

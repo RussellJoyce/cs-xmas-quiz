@@ -178,7 +178,7 @@ quizScenarios('wikirace', { teams: 3 }, scenario => {
         await onArticle(quiz.phones[1], START);
 
         const mark = quiz.wire.length;
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
         await until('the standings the reset causes', () =>
             quiz.wire.slice(mark).some(w => w.msg.startsWith('wd')));
         await quiz.host.settled();

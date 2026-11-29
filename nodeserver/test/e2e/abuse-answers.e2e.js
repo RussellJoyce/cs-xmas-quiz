@@ -138,7 +138,7 @@ quizScenarios('trying to break the answer rounds', { teams: 3 }, scenario => {
     scenario('true/false: a reset during a timed question stops its clock', async quiz => {
         await trueFalse(quiz);
         await quiz.host.click('trueFalsePanel.startWithTimer:');
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
         const stoppedAt = await quiz.host.read(TF + '.time');
         await pause(2200);
         assert.strictEqual(await quiz.host.read(TF + '.time'), stoppedAt);
@@ -182,7 +182,7 @@ quizScenarios('trying to break the answer rounds', { teams: 3 }, scenario => {
         //Nor straight after a reset, however many questions came before it
         await startTF(quiz);
         await stopTF(quiz);
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
         await quiz.host.click('trueFalsePanel.answerFalse:');
         assert.deepStrictEqual(await quiz.host.read(TF + '.teamEnabled'), [true, true, true]);
     });
@@ -223,7 +223,7 @@ quizScenarios('trying to break the answer rounds', { teams: 3 }, scenario => {
         await quiz.host.click('trueFalsePanel.answerTrue:');
         assert.deepStrictEqual(await quiz.host.read(TF + '.teamEnabled'), [false, false, false]);
 
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
         assert.deepStrictEqual(await quiz.host.read(TF + '.teamEnabled'), [true, true, true]);
     });
 
@@ -322,7 +322,7 @@ quizScenarios('trying to break the answer rounds', { teams: 3 }, scenario => {
         await quiz.tapped(1, 'mc', one.tile(2));
         await until('lit', () => lit(one, 2));
 
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
         await until('the tile to go out', async () => !(await lit(one, 2)));
         assert.strictEqual(await quiz.host.read(MC + '.counting'), false);
         assert.strictEqual((await quiz.host.read(MC + '.teamGuesses'))[0], null);
@@ -385,7 +385,7 @@ quizScenarios('trying to break the answer rounds', { teams: 3 }, scenario => {
         await until('the answer', async () => (await guesses(quiz)).includes('secret'));
         await quiz.host.click('textPanel.showGuesses:');
         await seen(quiz, 'secret');
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
 
         //An answer given now is hidden again, and stays so if the team is switched off and on
         await quiz.phones[1].answerText('another');
@@ -439,7 +439,7 @@ quizScenarios('trying to break the answer rounds', { teams: 3 }, scenario => {
         await begin(quiz, 'text');
         await quiz.phones[1].answerText('paris');
         await until('the answer', async () => (await guesses(quiz)).includes('paris'));
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
         assert.strictEqual(await guesses(quiz), '');
         await quiz.host.click('textPanel.showGuesses:');
         assert.ok(!(await showing(quiz, 'paris')));
@@ -637,7 +637,7 @@ quizScenarios('trying to break the answer rounds', { teams: 3 }, scenario => {
         await numbers(quiz, 50, { 1: 40, 2: 70 });
         await reveal(quiz);
         await reveal(quiz);
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
         await pause(2500);
         assert.strictEqual(await quiz.host.read(NUMBERS + '.scored'), false);
         assert.strictEqual(await quiz.host.read(NUMBERS + '.revealed'), false);
@@ -698,7 +698,7 @@ quizScenarios('trying to break the answer rounds', { teams: 3 }, scenario => {
         await quiz.host.click('pointlessPanel.showAnswers:');
         await quiz.host.click('pointlessPanel.runScoring:');
         await quiz.host.click('pointlessPanel.runScoring:');
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
         assert.deepStrictEqual((await quiz.host.read(POINTLESS + '.scoreBars')).slice(0, 2), [null, null]);
     });
 
@@ -766,7 +766,7 @@ quizScenarios('trying to break the answer rounds', { teams: 3 }, scenario => {
         await quiz.host.click('pointlessPanel.runScoring:');
         assert.strictEqual(await state(quiz), 'runPointless');
 
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
         assert.strictEqual(await state(quiz), 'waitForAnswers');
         await pause(500);
         assert.strictEqual(await state(quiz), 'waitForAnswers', 'the count carried on');

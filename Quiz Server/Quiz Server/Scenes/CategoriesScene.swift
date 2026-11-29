@@ -571,6 +571,9 @@ class CategoriesPanel: NSObject, RoundPanel {
 		rebuildList()
 	}
 
+	/// Anything marked, right or wrong. Clear Buzzes is the button for between guesses.
+	var resetDiscardsWork: Bool { !scene.foundOrder.isEmpty || !scene.wrongGuesses.isEmpty }
+
 	@IBAction func questionSelected(_ sender: Any) {
 		guard let title = questionSelector.selectedItem?.title, title != loadedQuestion else { return }
 		loadedQuestion = title

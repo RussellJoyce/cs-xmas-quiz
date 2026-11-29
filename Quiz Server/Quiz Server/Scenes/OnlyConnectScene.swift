@@ -775,6 +775,10 @@ class OnlyConnectPanel: NSObject, RoundPanel {
 		refreshControls()
 	}
 
+	/// Once the wall has started, a reset loses every team's progress, and their finishing
+	/// times once it has stopped. Choosing the next question resets the wall anyway.
+	var resetDiscardsWork: Bool { scene.phase != .waiting }
+
 	func clientTeamState(team: Int) -> [ClientState] {
 		guard let wall = scene.wall, scene.phase != .waiting, team < scene.progress.count else {
 			return [.wall([])]

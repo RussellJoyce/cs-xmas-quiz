@@ -50,7 +50,7 @@ quizScenarios('fourteen teams', { teams: TEAMS }, scenario => {
         await quiz.host.click('buzzerPanel.nextTeam:');
         await until('the LEDs to move on to team 1', () => quiz.leds.slice(before).includes('t00'));
 
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
         await quiz.host.setToggle('buzzerQueueMode', false);
     });
 
@@ -65,7 +65,7 @@ quizScenarios('fourteen teams', { teams: TEAMS }, scenario => {
         await quiz.setPlaying(14, true);
         await quiz.tapped(14, 'zz', quiz.phones[14].buzzer);
         assert.deepStrictEqual(await quiz.host.read('quizDisplay.buzzerScene.buzzes'), [13]);
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
     });
 
 
@@ -112,7 +112,7 @@ quizScenarios('fourteen teams', { teams: TEAMS }, scenario => {
 
     scenario('text: fourteen of the longest answers allowed stay in their boxes', async quiz => {
         await begin(quiz, 'text');
-        await quiz.host.click('resetRound:');
+        await quiz.host.resetRound();
         //The longest real place name, and sixty of the widest letter
         for(const n of ALL) await quiz.phones[n].answerText(n % 2 ? UNIQUE[3] : 'W'.repeat(60));
         await until('the host to see all fourteen', async () =>
