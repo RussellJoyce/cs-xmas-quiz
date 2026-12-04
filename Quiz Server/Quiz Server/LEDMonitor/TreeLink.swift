@@ -117,10 +117,9 @@ final class TreeLink {
 		let bytes = Array(("\n>" + command + "\n").utf8)
 		let written = bytes.withUnsafeBufferPointer { Darwin.write(port.fd, $0.baseAddress, $0.count) }
 		if written != bytes.count {
-			//Never wait for a tree: the port is non-blocking, so a tree that is not reading
-			//loses the command instead of stalling the app
-			print("Tree \(name(of: port)): could not send '\(command)'" +
-			      (written < 0 ? ": \(String(cString: strerror(errno)))" : ", buffer full"))
+			//Never wait for a tree
+			//print("Tree \(name(of: port)): could not send '\(command)'" +
+			//      (written < 0 ? ": \(String(cString: strerror(errno)))" : ", buffer full"))
 		}
 	}
 
@@ -281,7 +280,7 @@ final class TreeLink {
 		}
 		//"<tree <id> <chip> <build date and time>"
 		guard line.hasPrefix("<tree ") else {
-			print("Tree \(name(of: port)): \(line)")
+			//print("Tree \(name(of: port)): \(line)")
 			return
 		}
 		let fields = line.split(separator: " ", maxSplits: 3).map(String.init)
@@ -291,12 +290,12 @@ final class TreeLink {
 		port.chip = fields[2]
 		port.build = fields.count > 3 ? fields[3] : ""
 		if !wasClaimed {
-			print("Trees: claimed \(fields[1]) (\(port.chip), built \(port.build)) on \(port.path)")
+			//print("Trees: claimed \(fields[1]) (\(port.chip), built \(port.build)) on \(port.path)")
 			membershipChanged()
 			sendState(to: port)
 		} else if port.fresh {
 			//It has restarted since it was claimed and lost everything
-			print("Trees: \(fields[1]) restarted")
+			//print("Trees: \(fields[1]) restarted")
 			identities()
 			sendState(to: port)
 		}
