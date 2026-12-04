@@ -336,9 +336,20 @@ quizScenarios('fourteen teams', { teams: TEAMS }, scenario => {
             for(const word of group) await fourteen.press(fourteen.wallTile(word));
         }
         await until('the whole wall solved on phone 14', async () => (await fourteen.wallTileCount('wallSolved')) === 16);
-        assert.match(await panel(quiz, 'onlyConnectPanel.statusText'), /Team 14: 4 found, 0 wrong, .*\(1st\)/);
+        assert.match(await panel(quiz, 'onlyConnectPanel.statusText'), /Team 14: 4 found, 3 lives, .*\(1st\)/);
         assert.strictEqual(await quiz.phones[13].wallTileCount('wallSolved'), 4, 'only for that team');
         await fits(quiz, 'with a team finished');
+
+        //Team 13 is locked out
+        const thirteen = quiz.phones[13];
+        for(const word of WALL.colour) await thirteen.press(thirteen.wallTile(word));
+        await until('two groups on phone 13', async () => (await thirteen.wallTileCount('wallSolved')) === 8);
+        for(let i = 0; i < 3; i++) {
+            for(const word of ['iron', 'tin', 'cat', 'dog']) await thirteen.press(thirteen.wallTile(word));
+            await until('the crosses to go', async () => (await thirteen.wallTileCount('wallWrong')) === 0, 3000);
+        }
+        await until('team 13 out', async () => /Team 13: 2 found, 0 lives, .*\(2nd\)/.test(await panel(quiz, 'onlyConnectPanel.statusText')));
+        await fits(quiz, 'with a team locked out');
 
         await quiz.host.click('onlyConnectPanel.startButton');
     });

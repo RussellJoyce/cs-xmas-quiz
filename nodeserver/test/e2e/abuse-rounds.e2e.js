@@ -294,17 +294,22 @@ quizScenarios('trying to break the other rounds', { teams: 3 }, scenario => {
 
     scenario('only connect: nonsense from a phone costs it nothing', async quiz => {
         await wall(quiz);
+        //Two groups first, as until then a wrong guess is free anyway
+        await pick(quiz, 1, WALL.fruit);
+        await pick(quiz, 1, WALL.colour);
+        await until('two found', async () => /Team 1: 2 found, 3 lives/.test(await status(quiz)));
         for(const bad of ['cg1,1,1,1,1', 'cg1,0,1,2,3', 'cg1,1,2,3,99', 'cg1,1,2,3', 'cg1,1,2,3,4,5', 'cg1,a,b,c,d', 'cg1']) {
             await quiz.rawFrom(1, bad);
         }
-        assert.match(await status(quiz), /Team 1: 0 found, 0 wrong/);
+        assert.match(await status(quiz), /Team 1: 2 found, 3 lives/);
         await quiz.host.click('onlyConnectPanel.startButton');
     });
 
     scenario('only connect: a group already found cannot be used against a team', async quiz => {
         await wall(quiz);
         await pick(quiz, 1, WALL.fruit);
-        await until('one found', async () => /Team 1: 1 found, 0 wrong/.test(await status(quiz)));
+        await pick(quiz, 1, WALL.colour);
+        await until('two found', async () => /Team 1: 2 found, 3 lives/.test(await status(quiz)));
 
         //Its tiles again, whichever way they are mixed
         const position = word => quiz.phones[1].frame.locator('.wallTile').evaluateAll(
@@ -313,7 +318,9 @@ quizScenarios('trying to break the other rounds', { teams: 3 }, scenario => {
         const colour = await Promise.all(WALL.colour.map(position));
         await quiz.rawFrom(1, 'cg1,' + fruit.join(','));
         await quiz.rawFrom(1, 'cg1,' + [fruit[0], colour[0], colour[1], colour[2]].join(','));
-        assert.match(await status(quiz), /Team 1: 1 found, 0 wrong/);
+        const metal = await Promise.all(WALL.metal.map(position));
+        await quiz.rawFrom(1, 'cg1,' + [fruit[0], metal[0], metal[1], metal[2]].join(','));
+        assert.match(await status(quiz), /Team 1: 2 found, 3 lives/);
         await quiz.host.click('onlyConnectPanel.startButton');
     });
 
@@ -322,7 +329,7 @@ quizScenarios('trying to break the other rounds', { teams: 3 }, scenario => {
         await quiz.setPlaying(2, false);
         await pick(quiz, 2, WALL.fruit);
         await pause(300);
-        assert.match(await status(quiz), /Team 2: 0 found, 0 wrong/);
+        assert.match(await status(quiz), /Team 2: 0 found, 3 lives/);
         await quiz.setPlaying(2, true);
         await quiz.host.click('onlyConnectPanel.startButton');
     });
@@ -366,7 +373,7 @@ quizScenarios('trying to break the other rounds', { teams: 3 }, scenario => {
         await until('the wall to go', async () => (await quiz.phones[1].wallTile('apple').count()) === 0);
         assert.strictEqual(await quiz.phones[1].wallTileCount('wallSolved'), 0);
         await quiz.rawFrom(1, 'cg1,1,2,3,4');
-        assert.match(await status(quiz), /Team 1: 0 found, 0 wrong/);
+        assert.match(await status(quiz), /Team 1: 0 found, 3 lives/);
     });
 
     scenario('only connect: reveal runs out, and cannot be pressed too early', async quiz => {

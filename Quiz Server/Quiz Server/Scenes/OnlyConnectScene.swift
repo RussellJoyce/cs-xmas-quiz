@@ -153,15 +153,27 @@ struct SeededGenerator: RandomNumberGenerator {
 }
 
 
-/// How far one team has got with the wall
+/// How far one team has got with the wall.
+///
+/// Wrong guesses are free until a team has found two groups. After that each one costs a
+/// life, and a team with none left is locked out.
 struct WallProgress {
+	static let startingLives = 3
+
 	/// Groups found, in the order they were found
 	var found = [Int]()
-	var wrong = 0
+	var lives = WallProgress.startingLives
+	/// Seconds from the start of the wall to the second group, once there is one
+	var reachedTwoAfter: TimeInterval?
 	/// Seconds from the start of the wall to the last group, once there is one
 	var finishedAfter: TimeInterval?
 
 	var finished: Bool { found.count == 4 }
+	var lockedOut: Bool { lives == 0 }
+	/// Can make no more guesses
+	var done: Bool { finished || lockedOut }
+	/// A wrong guess now costs a life
+	var playingForLives: Bool { found.count >= 2 }
 }
 
 
@@ -182,8 +194,9 @@ class OnlyConnectScene: QuizScene {
 		/// The groups solved, as 0-based positions. Two of them when the guess was the
 		/// third group, because the fourth then solves itself.
 		case solved([[Int]])
-		/// Four tiles that are not a group, as 0-based positions
-		case wrong([Int])
+		/// Four tiles that are not a group, as 0-based positions, and whether that was the
+		/// team's last life
+		case wrong([Int], lockedOut: Bool)
 		/// Not a guess that can be judged: the wall is not running, or the tiles are not
 		/// four different unsolved ones. Nothing is counted against the team.
 		case ignored
@@ -202,7 +215,6 @@ class OnlyConnectScene: QuizScene {
 
 	private var tiles = [WallTileNode]()
 	private var teamNodes = [WallTeamNode]()
-	private var clockLabel: OutlinedLabelNode!
 	private var connectionLabels = [OutlinedLabelNode]()
 
 	let solvedSound = Sound.effect("notification-3")
@@ -215,7 +227,7 @@ class OnlyConnectScene: QuizScene {
 	/// The wall sits right of centre, leaving the left for two columns of teams
 	private static let gridLeft: CGFloat = 860
 	private static let gridRightMargin: CGFloat = 50
-	private static let gridTopMargin: CGFloat = 140
+	private static let gridTopMargin: CGFloat = 50
 	private static let gridBottom: CGFloat = 50
 	private static let gap: CGFloat = 14
 
@@ -271,11 +283,6 @@ class OnlyConnectScene: QuizScene {
 			addChild(label)
 		}
 
-		clockLabel = OutlinedLabelNode(text: "0:00", fontNamed: ".AppleSystemUIFontBold", fontSize: 80, fontColor: .white, outlineWidth: 5)
-		clockLabel.position = CGPoint(x: gridCentreX, y: size.height - Self.gridTopMargin / 2)
-		clockLabel.zPosition = 10
-		addChild(clockLabel)
-
 		//Two columns of teams down the left, filled column by column
 		let numTeams = Settings.shared.numTeams
 		let rows = max(1, Int((Double(numTeams) / 2).rounded(.up)))
@@ -309,7 +316,6 @@ class OnlyConnectScene: QuizScene {
 		startedAt = nil
 		revealStep = 0
 		progress = [WallProgress](repeating: WallProgress(), count: Settings.shared.numTeams)
-		clockLabel?.text = "0:00"
 
 		for (position, tile) in tiles.enumerated() {
 			tile.removeAllActions()
@@ -365,7 +371,7 @@ class OnlyConnectScene: QuizScene {
 	func stop() {
 		guard phase == .running else { return }
 		phase = .stopped
-		updateClock()
+		refreshStandings()
 		QuizWebSocket.shared?.pulseWhite()
 	}
 
@@ -374,23 +380,10 @@ class OnlyConnectScene: QuizScene {
 		return Date().timeIntervalSince(startedAt)
 	}
 
-	/// Every team that is playing has found all four groups
-	var everyoneFinished: Bool {
+	/// Every team that is playing has either found all four groups or been locked out
+	var everyoneDone: Bool {
 		let playing = (0..<progress.count).filter { isParticipating($0) }
-		return !playing.isEmpty && playing.allSatisfy { progress[$0].finished }
-	}
-
-	override func update(_ currentTime: TimeInterval) {
-		if phase == .running {
-			updateClock()
-		}
-	}
-
-	private func updateClock() {
-		let text = Self.format(elapsed)
-		if clockLabel.text != text {
-			clockLabel.text = text
-		}
+		return !playing.isEmpty && playing.allSatisfy { progress[$0].done }
 	}
 
 	static func format(_ seconds: TimeInterval) -> String {
@@ -398,10 +391,37 @@ class OnlyConnectScene: QuizScene {
 		return String(format: "%d:%02d", whole / 60, whole % 60)
 	}
 
-	/// Where a team came among those that have finished, counting from 1
+	/// What a team is ranked on: groups found, then time. A team that finished counts its
+	/// time to all four. One locked out, or left on two groups when the wall stopped, counts
+	/// its time to two. Nil for a team with nothing to rank it by, yet or at all.
+	func score(of team: Int) -> (groups: Int, time: TimeInterval)? {
+		let p = progress[team]
+		if let time = p.finishedAfter {
+			return (4, time)
+		}
+		if let time = p.reachedTwoAfter, p.lockedOut || phase == .stopped {
+			return (2, time)
+		}
+		return nil
+	}
+
+	/// Where a team came among those with a score, counting from 1. A team locked out can
+	/// slip down as others finish after it.
 	func rank(of team: Int) -> Int? {
-		guard let time = progress[team].finishedAfter else { return nil }
-		return 1 + progress.filter { ($0.finishedAfter ?? .infinity) < time }.count
+		guard let mine = score(of: team) else { return nil }
+		return 1 + (0..<progress.count).filter { other in
+			guard let theirs = score(of: other) else { return false }
+			return theirs.groups > mine.groups || (theirs.groups == mine.groups && theirs.time < mine.time)
+		}.count
+	}
+
+	/// Every team's time and place, which can change for others whenever one is decided
+	private func refreshStandings() {
+		for (team, node) in teamNodes.enumerated() {
+			if let score = score(of: team), let rank = rank(of: team) {
+				node.showScore(time: Self.format(score.time), rank: rank)
+			}
+		}
 	}
 
 	//MARK: Guesses
@@ -410,7 +430,7 @@ class OnlyConnectScene: QuizScene {
 	func guess(team: Int, positions: [Int]) -> Verdict {
 		guard let wall, phase == .running,
 			  team >= 0, team < progress.count,
-			  !progress[team].finished,
+			  !progress[team].done,
 			  positions.count == 4, Set(positions).count == 4,
 			  positions.allSatisfy({ $0 >= 0 && $0 < OnlyConnectWall.size }) else {
 			return .ignored
@@ -421,14 +441,24 @@ class OnlyConnectScene: QuizScene {
 		}
 
 		guard groups.count == 1, let group = groups.first else {
-			progress[team].wrong += 1
-			teamNodes[team].showWrong(count: progress[team].wrong)
+			if progress[team].playingForLives {
+				progress[team].lives -= 1
+				teamNodes[team].showLifeLost(livesLeft: progress[team].lives)
+				if progress[team].lockedOut {
+					refreshStandings()
+				}
+			} else {
+				teamNodes[team].showFreeWrong()
+			}
 			run(wrongSound)
-			return .wrong(positions)
+			return .wrong(positions, lockedOut: progress[team].lockedOut)
 		}
 
 		var solved = [group]
 		progress[team].found.append(group)
+		if progress[team].found.count == 2 {
+			progress[team].reachedTwoAfter = elapsed
+		}
 		//With three found, the last four can only be the fourth group
 		if progress[team].found.count == 3, let last = (0..<4).first(where: { !progress[team].found.contains($0) }) {
 			progress[team].found.append(last)
@@ -438,7 +468,8 @@ class OnlyConnectScene: QuizScene {
 
 		if progress[team].finished {
 			progress[team].finishedAfter = elapsed
-			teamNodes[team].showFinished(time: Self.format(elapsed), rank: rank(of: team) ?? 0)
+			teamNodes[team].showFinished()
+			refreshStandings()
 			run(finishedSound)
 			QuizWebSocket.shared?.pulseTeamColour(team)
 		} else {
@@ -592,19 +623,20 @@ class WallTileNode: SKNode {
 }
 
 
-/// One team's box down the side: groups found, wrong guesses, and time once finished
+/// One team's box down the side: groups found, lives left, and time and place once it has one
 class WallTeamNode: SKNode {
 
 	private let team: Int
 	private let box: SKShapeNode
 	private var pips = [SKShapeNode]()
+	private var hearts = [SKShapeNode]()
 	private let timeLabel = SKLabelNode(fontNamed: ".AppleSystemUIFontBold")
-	private let wrongLabel = SKLabelNode(fontNamed: ".AppleSystemUIFontBold")
-	private let wrongCaption = SKLabelNode(fontNamed: ".AppleSystemUIFont")
 
 	static let pipColour = NSColor(calibratedRed: 0.25, green: 0.85, blue: 0.40, alpha: 1.0)
 	static let wrongColour = NSColor(calibratedRed: 1.0, green: 0.35, blue: 0.35, alpha: 1.0)
+	private static let emptyColour = NSColor(calibratedWhite: 1.0, alpha: 0.4)
 	private static let restingFill = NSColor(calibratedWhite: 1.0, alpha: 0.08)
+	private static let lockedOutFill = NSColor(calibratedWhite: 0.25, alpha: 0.6)
 
 	init(team: Int, size: CGSize) {
 		self.team = team
@@ -616,8 +648,9 @@ class WallTeamNode: SKNode {
 		box.lineWidth = 3
 		addChild(box)
 
-		//The team number, in a square of its colour at the left
-		let side = size.height - 16
+		//The team number, in a square of its colour at the left. Kept narrower than the box is
+		//high, to leave room across the middle for the pips and the hearts.
+		let side = min(size.height - 16, size.height * 0.75)
 		let square = SKShapeNode(rectOf: CGSize(width: side, height: side), cornerRadius: 8)
 		square.fillColor = Utils.teamColour(team, saturation: 0.75, brightness: 0.8)
 		square.strokeColor = .clear
@@ -630,40 +663,35 @@ class WallTeamNode: SKNode {
 		number.horizontalAlignmentMode = .center
 		square.addChild(number)
 
-		//A pip for each group a team has to find, with the finishing time beneath them. The
-		//fourth group solves itself along with the third, so it gets no pip of its own.
+		//Along the top, a pip for each group a team has to find, and its lives at the right.
+		//The fourth group solves itself along with the third, so it gets no pip of its own.
 		let middleLeft = -size.width / 2 + 16 + side + 4
-		let pip = size.height * 0.26
+		let rowY = size.height * 0.18
+		let pip = size.height * 0.2
 		for i in 0..<3 {
 			let node = SKShapeNode(rectOf: CGSize(width: pip, height: pip), cornerRadius: 4)
 			node.lineWidth = 2
-			node.position = CGPoint(x: middleLeft + pip / 2 + CGFloat(i) * (pip + 8), y: size.height * 0.18)
+			node.position = CGPoint(x: middleLeft + pip / 2 + CGFloat(i) * (pip + 6), y: rowY)
 			pips.append(node)
 			addChild(node)
 		}
+		let heart = size.height * 0.22
+		let right = size.width / 2 - 14
+		for i in 0..<WallProgress.startingLives {
+			let node = SKShapeNode(path: Self.heartPath(size: heart))
+			node.lineWidth = 2
+			node.position = CGPoint(x: right - heart / 2 - CGFloat(WallProgress.startingLives - 1 - i) * (heart + 6), y: rowY)
+			hearts.append(node)
+			addChild(node)
+		}
+
+		//Time and place beneath, once the team has them
 		timeLabel.fontSize = size.height * 0.26
 		timeLabel.fontColor = .white
 		timeLabel.horizontalAlignmentMode = .left
 		timeLabel.verticalAlignmentMode = .center
 		timeLabel.position = CGPoint(x: middleLeft, y: -size.height * 0.2)
 		addChild(timeLabel)
-
-		//Wrong guesses at the right, big enough to read from the back. Right-aligned, so that
-		//a count in double figures grows into the space left of it.
-		let wrongX = size.width / 2 - 14
-		wrongLabel.fontSize = size.height * 0.5
-		wrongLabel.fontColor = Self.wrongColour
-		wrongLabel.horizontalAlignmentMode = .right
-		wrongLabel.verticalAlignmentMode = .center
-		wrongLabel.position = CGPoint(x: wrongX, y: size.height * 0.1)
-		addChild(wrongLabel)
-		wrongCaption.text = "wrong"
-		wrongCaption.fontSize = size.height * 0.16
-		wrongCaption.fontColor = NSColor(calibratedWhite: 0.75, alpha: 1.0)
-		wrongCaption.horizontalAlignmentMode = .right
-		wrongCaption.verticalAlignmentMode = .center
-		wrongCaption.position = CGPoint(x: wrongX, y: -size.height * 0.3)
-		addChild(wrongCaption)
 
 		reset()
 	}
@@ -672,12 +700,28 @@ class WallTeamNode: SKNode {
 		fatalError("init(coder:) has not been implemented")
 	}
 
+	/// A heart `size` wide, centred on the origin
+	private static func heartPath(size s: CGFloat) -> CGPath {
+		let path = CGMutablePath()
+		let tip = CGPoint(x: 0, y: -0.45 * s)
+		let lobeY = 0.2 * s
+		path.move(to: tip)
+		path.addCurve(to: CGPoint(x: -0.5 * s, y: lobeY),
+					  control1: CGPoint(x: -0.2 * s, y: -0.25 * s), control2: CGPoint(x: -0.5 * s, y: -0.05 * s))
+		path.addArc(center: CGPoint(x: -0.25 * s, y: lobeY), radius: 0.25 * s, startAngle: .pi, endAngle: 0, clockwise: true)
+		path.addArc(center: CGPoint(x: 0.25 * s, y: lobeY), radius: 0.25 * s, startAngle: .pi, endAngle: 0, clockwise: true)
+		path.addCurve(to: tip,
+					  control1: CGPoint(x: 0.5 * s, y: -0.05 * s), control2: CGPoint(x: 0.2 * s, y: -0.25 * s))
+		path.closeSubpath()
+		return path
+	}
+
 	func reset() {
 		removeAllActions()
 		box.removeAllActions()
 		box.fillColor = Self.restingFill
 		setFound(0)
-		wrongLabel.text = "0"
+		setLives(WallProgress.startingLives)
 		timeLabel.text = ""
 	}
 
@@ -685,7 +729,17 @@ class WallTeamNode: SKNode {
 	private func setFound(_ count: Int) {
 		for (i, pip) in pips.enumerated() {
 			pip.fillColor = i < count ? Self.pipColour : .clear
-			pip.strokeColor = i < count ? Self.pipColour : NSColor(calibratedWhite: 1.0, alpha: 0.4)
+			pip.strokeColor = i < count ? Self.pipColour : Self.emptyColour
+		}
+	}
+
+	/// Lives are lost from the right
+	private func setLives(_ count: Int) {
+		for (i, heart) in hearts.enumerated() {
+			heart.removeAllActions()
+			heart.setScale(1)
+			heart.fillColor = i < count ? Self.wrongColour : .clear
+			heart.strokeColor = i < count ? Self.wrongColour : Self.emptyColour
 		}
 	}
 
@@ -697,21 +751,37 @@ class WallTeamNode: SKNode {
 		flash(Self.pipColour)
 	}
 
-	func showWrong(count: Int) {
-		wrongLabel.text = String(count)
-		wrongLabel.run(.sequence([.scale(to: 1.4, duration: 0.08), .scale(to: 1.0, duration: 0.2)]))
+	/// A wrong guess before two groups are found, which costs nothing
+	func showFreeWrong() {
 		flash(Self.wrongColour)
+	}
+
+	/// A wrong guess that cost a life, leaving `livesLeft`. With none left the box goes grey.
+	func showLifeLost(livesLeft: Int) {
+		setLives(livesLeft)
+		if livesLeft < hearts.count {
+			hearts[livesLeft].run(.sequence([.scale(to: 1.5, duration: 0.08), .scale(to: 1.0, duration: 0.2)]))
+		}
 		let x = position.x
 		run(.sequence([
 			.moveTo(x: x - 8, duration: 0.04), .moveTo(x: x + 8, duration: 0.08),
 			.moveTo(x: x - 5, duration: 0.07), .moveTo(x: x, duration: 0.05)
 		]))
+		if livesLeft == 0 {
+			box.removeAllActions()
+			box.fillColor = Self.lockedOutFill
+		} else {
+			flash(Self.wrongColour)
+		}
 	}
 
-	func showFinished(time: String, rank: Int) {
-		timeLabel.text = "\(time)  \(Self.ordinal(rank))"
+	func showFinished() {
 		box.removeAllActions()
 		box.fillColor = Utils.teamColour(team, saturation: 0.6, brightness: 0.45)
+	}
+
+	func showScore(time: String, rank: Int) {
+		timeLabel.text = "\(time)  \(Self.ordinal(rank))"
 	}
 
 	private func flash(_ colour: NSColor) {
@@ -783,9 +853,10 @@ class OnlyConnectPanel: NSObject, RoundPanel {
 		guard let wall = scene.wall, scene.phase != .waiting, team < scene.progress.count else {
 			return [.wall([])]
 		}
+		let frozen = scene.phase == .stopped || scene.progress[team].lockedOut
 		return [.wall(wall.words)]
 			+ scene.progress[team].found.map { .wallSolved(Self.wire(wall.positions(of: $0))) }
-			+ (scene.phase == .stopped ? [.wallFrozen] : [])
+			+ (frozen ? [.wallFrozen] : [])
 	}
 
 	/// Positions go out 1-based
@@ -848,25 +919,28 @@ class OnlyConnectPanel: NSObject, RoundPanel {
 			for group in groups {
 				host.send(.resync(team: team, state: .wallSolved(Self.wire(group))))
 			}
-		case .wrong(let tiles):
+		case .wrong(let tiles, let lockedOut):
 			host.send(.resync(team: team, state: .wallWrong(Self.wire(tiles))))
+			if lockedOut {
+				host.send(.resync(team: team, state: .wallFrozen))
+			}
 		case .ignored:
 			//Whatever the phone thought was going on, put it right
 			sendState(team: team)
 		}
 
-		stopIfEveryoneFinished()
+		stopIfEveryoneDone()
 		refreshControls()
 	}
 
-	/// Switching off the last team still playing can leave everyone who is playing finished
+	/// Switching off the last team still playing can leave everyone who is playing done
 	func participationChanged() {
-		stopIfEveryoneFinished()
+		stopIfEveryoneDone()
 		refreshControls()
 	}
 
-	private func stopIfEveryoneFinished() {
-		if scene.phase == .running && scene.everyoneFinished {
+	private func stopIfEveryoneDone() {
+		if scene.phase == .running && scene.everyoneDone {
 			scene.stop()
 			pushWall()
 		}
@@ -920,17 +994,17 @@ class OnlyConnectPanel: NSObject, RoundPanel {
 		}
 		lines.append("")
 
-		//Finished teams in the order they finished, then the rest by team number
+		//Teams with a place in order, then the rest by team number
 		let teams = (0..<scene.progress.count).sorted { a, b in
-			let ta = scene.progress[a].finishedAfter ?? .infinity
-			let tb = scene.progress[b].finishedAfter ?? .infinity
-			return ta != tb ? ta < tb : a < b
+			let ra = scene.rank(of: a) ?? .max
+			let rb = scene.rank(of: b) ?? .max
+			return ra != rb ? ra < rb : a < b
 		}
 		for team in teams {
 			let p = scene.progress[team]
-			var line = "Team \(team + 1): \(p.found.count) found, \(p.wrong) wrong"
-			if let time = p.finishedAfter, let rank = scene.rank(of: team) {
-				line += ", \(OnlyConnectScene.format(time)) (\(WallTeamNode.ordinal(rank)))"
+			var line = "Team \(team + 1): \(p.found.count) found, \(p.lives) \(p.lives == 1 ? "life" : "lives")"
+			if let score = scene.score(of: team), let rank = scene.rank(of: team) {
+				line += ", \(OnlyConnectScene.format(score.time)) (\(WallTeamNode.ordinal(rank)))"
 			}
 			lines.append(line)
 		}
