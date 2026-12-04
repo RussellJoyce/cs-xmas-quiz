@@ -414,7 +414,7 @@ async function startQuiz(options) {
         //The real questions are neither in git nor stable
         const root = fs.mkdtempSync(path.join(os.tmpdir(), 'quiz-e2e-root-'));
         cleanups.push(() => fs.rmSync(root, { recursive: true, force: true }));
-        const { staticDir, wikiDir } = writeFixtures(root);
+        const { staticDir, wikiDir, geographyDir } = writeFixtures(root);
         const picksFile = path.join(root, 'picks.json');
 
 
@@ -454,7 +454,7 @@ async function startQuiz(options) {
         cleanups.push(() => stopServer());
 
         const web = startWebServers({
-            certs, dev: true, httpPort: 0, httpsPort: 0, bindAddress: '127.0.0.1', staticDir
+            certs, dev: true, httpPort: 0, httpsPort: 0, bindAddress: '127.0.0.1', staticDir, geographyDir
         });
         cleanups.push(() => {
             web.server.close();

@@ -31,7 +31,9 @@ node_modules
 
 # Ignore question files 
 Questions/*
+# Only the geography round's blank map; its questions are in Questions/Geography
 nodeserver/static/geography/*
+!nodeserver/static/geography/start.jpg
 
 # Credentials
 quizleds/src/credentials.h

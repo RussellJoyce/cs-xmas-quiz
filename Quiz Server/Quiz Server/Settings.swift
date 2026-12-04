@@ -26,8 +26,7 @@ final class Settings {
 	var websocketHasPreviouslyConnected = false
 	
 	/// Root of the cs-xmas-quiz checkout
-	///  From this we read question files, music, video etc.
-	///  and also look into the nodeserver to pull out the wiki corpus, geography files, and whatever other nonsense we put there
+	///  From this we read question files, music, video etc. and also look into the nodeserver to pull out the wiki corpus, and whatever other nonsense we put there
 	var quizRoot: String = ""
 
 	var questionsPath: String { path(under: "Questions") }
@@ -36,7 +35,7 @@ final class Settings {
 	var pointlessPath: String { path(under: "Questions/Pointless") }
 	var onlyConnectPath: String { path(under: "Questions/OnlyConnect") }
 	var categoriesPath: String { path(under: "Questions/Categories") }
-	var geographyImagesPath: String { path(under: "nodeserver/static/geography") }
+	var geographyPath: String { path(under: "Questions/Geography") }
 	var wikiCorpusPath: String { path(under: "nodeserver/static/wiki") }
 
 	/// Empty while no root is set, which the loaders treat as "no questions"

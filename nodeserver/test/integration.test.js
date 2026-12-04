@@ -17,6 +17,7 @@ const https = require('https');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 
 const { startWebsocketServers, startWebServers, defaultConfig, logDevMode,
         CLIENT_MAX_PAYLOAD } = require('../server');
@@ -632,10 +633,20 @@ describe('what the web server hands out', () => {
     before(() => { unmute = muteLogs(); });
     after(() => { unmute(); });
 
+    //A geography folder as the quiz has it: images, and the answers beside them
+    let geographyDir;
+    before(() => {
+        geographyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'quiz-geography-'));
+        for(const file of ['geo1.jpg', 'Mount Fuji.PNG', 'answers.txt', 'notes.md']) {
+            fs.writeFileSync(path.join(geographyDir, file), 'x');
+        }
+    });
+    after(() => { fs.rmSync(geographyDir, { recursive: true, force: true }); });
+
     async function serving(dev) {
         const web = startWebServers({
             certs: testCerts(), dev: dev,
-            httpPort: 0, httpsPort: 0, bindAddress: '127.0.0.1'
+            httpPort: 0, httpsPort: 0, bindAddress: '127.0.0.1', geographyDir
         });
         await new Promise(resolve => {
             if(web.server.listening) resolve(); else web.server.once('listening', resolve);
@@ -668,6 +679,29 @@ describe('what the web server hands out', () => {
     test('development mode serves them at /test', async () => {
         const s = await serving(true);
         assert.strictEqual(await get(s.port, '/test/multi-client.html'), 200);
+        s.close();
+    });
+
+    test('the geography images are served from the questions folder', async () => {
+        const s = await serving(false);
+        assert.strictEqual(await get(s.port, '/geography/geo1.jpg'), 200);
+        assert.strictEqual(await get(s.port, '/geography/Mount%20Fuji.PNG'), 200);
+        assert.strictEqual(await get(s.port, '/geography/geo2.jpg'), 404);
+        s.close();
+    });
+
+    test('the start image comes from the checkout when the questions have none', async () => {
+        const s = await serving(false);
+        assert.strictEqual(await get(s.port, '/geography/start.jpg'), 200);
+        s.close();
+    });
+
+    test('but not the answers that sit beside them, nor anything else there', async () => {
+        const s = await serving(false);
+        assert.strictEqual(await get(s.port, '/geography/answers.txt'), 404);
+        assert.strictEqual(await get(s.port, '/geography/notes.md'), 404);
+        assert.strictEqual(await get(s.port, '/geography/'), 404);
+        assert.strictEqual(await get(s.port, '/geography/..%2Fanswers.txt'), 404);
         s.close();
     });
 

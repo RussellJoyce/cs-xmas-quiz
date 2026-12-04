@@ -90,16 +90,17 @@ class GeographyScene: QuizScene {
 		}
 	}
 	
-	/// The image the round sits on when no question is up. The phones load it by name from
-	/// the same folder; the main display uses the bundled "geostart" asset for this state.
+	/// The image the round sits on when no question is up. The phones load it by name, and the
+	/// node server finds it in nodeserver/static/geography when the questions folder has none;
+	/// the main display uses the bundled "geostart" asset for this state.
 	static let startImage = "start.jpg"
 
 	/// What the question picker will offer from the geography folder.
-	static let imageExtensions: Set<String> = ["jpg", "jpeg", "png", "gif", "heic", "webp"]
+	static let imageExtensions: Set<String> = ["jpg", "jpeg", "png", "gif"]
 
 	/// Shows one image from the geography folder, named as the host picked it.
 	func setQuestion(file: String) {
-		let imagePath = "\(Settings.shared.geographyImagesPath)/\(file)"
+		let imagePath = "\(Settings.shared.geographyPath)/\(file)"
 		if let image = NSImage(contentsOfFile: imagePath) {
 			mainImage.texture = SKTexture(image: image)
 		}
@@ -273,14 +274,74 @@ class GeographyPanel: NSObject, RoundPanel, NSTextFieldDelegate {
 
 	private var scene: GeographyScene { host.quizDisplay.geographyScene }
 
+	/// Where on each image the answer is, by image file name, as `answersFile` gives them
+	private var answers = [String: (x: Int, y: Int)]()
+
+	/// Sits beside the images, one line for each: "geo1.jpg: 42, 63", with x and y as
+	/// percentages of the image from its top left, and anything after a # ignored
+	static let answersFile = "answers.txt"
+
 	func setUp() {
 		//The start image is the round's blank state, not a question
-		for file in Utils.questionFiles(in: Settings.shared.geographyImagesPath,
-										extensions: GeographyScene.imageExtensions)
-				where file != GeographyScene.startImage {
-			questionSelector.addItem(withTitle: file)
+		let images = Utils.questionFiles(in: Settings.shared.geographyPath, extensions: GeographyScene.imageExtensions)
+			.filter { $0 != GeographyScene.startImage }
+		images.forEach { questionSelector.addItem(withTitle: $0) }
+
+		answers = GeographyPanel.loadAnswers(from: Settings.shared.geographyPath)
+		for file in images where answers[file] == nil {
+			print("Geography: \(GeographyPanel.answersFile) has no answer for \(file)")
+		}
+		for file in answers.keys.sorted() where !images.contains(file) {
+			print("Geography: \(GeographyPanel.answersFile) has an answer for \(file), but there is no such image")
 		}
 		updatePreview()
+	}
+
+	/// Reads the answers file in `folder`, saying in the log what it could not make sense of.
+	static func loadAnswers(from folder: String) -> [String: (x: Int, y: Int)] {
+		guard !folder.isEmpty else {
+			return [:]
+		}
+		let path = (folder as NSString).appendingPathComponent(answersFile)
+		guard FileManager.default.fileExists(atPath: path) else {
+			print("Geography: no \(answersFile) in \(folder), so every answer must be typed in")
+			return [:]
+		}
+		guard let text = Utils.readQuestionFile(path) else {
+			return [:]
+		}
+
+		var found = [String: (x: Int, y: Int)]()
+		for (index, raw) in text.components(separatedBy: .newlines).enumerated() {
+			let line = raw.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first
+				.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+			if line.isEmpty {
+				continue
+			}
+			let complain = { (why: String) in print("Geography: \(answersFile) line \(index + 1), '\(raw)': \(why)") }
+
+			//The last colon, as a file name could have one in
+			guard let colon = line.lastIndex(of: ":") else {
+				complain("expected 'image: x, y'")
+				continue
+			}
+			let file = line[..<colon].trimmingCharacters(in: .whitespaces)
+			let numbers = line[line.index(after: colon)...].split(separator: ",")
+				.map { Int($0.trimmingCharacters(in: .whitespaces)) }
+			guard !file.isEmpty, numbers.count == 2, let x = numbers[0], let y = numbers[1] else {
+				complain("expected 'image: x, y', with x and y whole numbers")
+				continue
+			}
+			guard (0...100).contains(x), (0...100).contains(y) else {
+				complain("x and y are percentages, so must be from 0 to 100")
+				continue
+			}
+			if found[file] != nil {
+				complain("\(file) already has an answer, so this one replaces it")
+			}
+			found[file] = (x: x, y: y)
+		}
+		return found
 	}
 
 	/// `GeographyScene.reset()` always returns the main display to the start image
@@ -314,14 +375,17 @@ class GeographyPanel: NSObject, RoundPanel, NSTextFieldDelegate {
 		scene.showWinner(answerx: Int(answerX.intValue), answery: Int(answerY.intValue))
 	}
 
-	/// Reloads the preview from the selected file. The host is picking a question here, not
-	/// starting one, so nothing is sent to the phones or the main display.
+	/// Reloads the preview from the selected file, and puts its answer in the boxes
 	private func updatePreview() {
-		if let file = questionSelector.selectedItem?.title {
-			preview.image = NSImage(contentsOfFile: "\(Settings.shared.geographyImagesPath)/\(file)")
+		let file = questionSelector.selectedItem?.title
+		if let file {
+			preview.image = NSImage(contentsOfFile: "\(Settings.shared.geographyPath)/\(file)")
 		} else {
 			preview.image = nil
 		}
+		let answer = file.flatMap { answers[$0] }
+		answerX.stringValue = answer.map { String($0.x) } ?? ""
+		answerY.stringValue = answer.map { String($0.y) } ?? ""
 		updateMarker()
 	}
 

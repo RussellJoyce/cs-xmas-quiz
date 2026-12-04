@@ -4,6 +4,7 @@
 
 const WebSocketServer = require('ws').Server;
 const fs = require('fs');
+const path = require('path');
 const crypto = require('crypto');
 const https = require('https');
 const express = require('express');
@@ -22,6 +23,9 @@ const CONFIG_FILE = __dirname + '/config.json';
 //generous; without it ws accepts up to 100 MiB, and holds it all in memory, from anyone on the wifi.
 //A phone that sends more is disconnected (close code 1009) and reconnects like any other.
 const CLIENT_MAX_PAYLOAD = 8 * 1024;
+
+//What /geography will hand out. The same list as GeographyScene.imageExtensions in the quiz software.
+const GEOGRAPHY_IMAGE = /^\/[^/]+\.(jpe?g|png|gif)$/i;
 
 //Every port the server listens on
 const REQUIRED_PORTS = ['clientWss', 'server', 'leds', 'firmware', 'http', 'https', 'dns'];
@@ -106,6 +110,7 @@ function defaultConfig(overrides) {
         firmwareDir: __dirname + '/firmware',
         testDir: __dirname + '/test',
         wikiDir: __dirname + '/static/wiki',
+        geographyDir: path.join(__dirname, '../Questions/Geography'),
         numTeams: deployment.numTeams,
         dev: DEV_MODE,
 
@@ -391,9 +396,12 @@ function startWebServers(overrides) {
 
     const app = express();
     //no-cache makes browsers check every load
-    app.use(express.static(cfg.staticDir, {
-        setHeaders: function(res) { res.setHeader('Cache-Control', 'no-cache'); }
-    }));
+    const noCache = { setHeaders: function(res) { res.setHeader('Cache-Control', 'no-cache'); } };
+    //The answers file sits in the same folder, so only images are handed out
+    app.use('/geography', function(req, res, next) {
+        if(GEOGRAPHY_IMAGE.test(req.path)) next(); else res.sendStatus(404);
+    }, express.static(cfg.geographyDir, noCache));
+    app.use(express.static(cfg.staticDir, noCache));
     if(cfg.dev) {
         app.use('/test', express.static(cfg.testDir));
     }

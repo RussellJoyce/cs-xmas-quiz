@@ -4,6 +4,7 @@
 
 const assert = require('node:assert');
 const { quizScenarios, until } = require('./rig');
+const { GEOGRAPHY } = require('./fixtures');
 
 const seen = (quiz, what) => until('"' + what + '" on screen', async () =>
     (await quiz.host.visibleText()).includes(what));
@@ -300,8 +301,10 @@ quizScenarios('answer rounds', { teams: 3 }, scenario => {
         assert.ok(Math.abs(pinX - 0.25) < 0.03 && Math.abs(pinY - 0.5) < 0.03,
                   'the pin is at ' + pinX.toFixed(2) + ',' + pinY.toFixed(2) + ', not 0.25,0.50');
 
-        await quiz.host.set('geographyPanel.answerX', '30');
-        await quiz.host.set('geographyPanel.answerY', '50');
+        //The answer comes from the file, not from the host's typing
+        const answer = GEOGRAPHY.answers['geo1.jpg'];
+        assert.strictEqual(await panelText(quiz, 'geographyPanel.answerX'), String(answer.x));
+        assert.strictEqual(await panelText(quiz, 'geographyPanel.answerY'), String(answer.y));
         await quiz.host.click('geographyPanel.showWinner:');
         await seen(quiz, 'The answer is...');
 
@@ -312,5 +315,17 @@ quizScenarios('answer rounds', { teams: 3 }, scenario => {
             const text = (await quiz.host.visibleText()).join('\n');
             return /Team 2\n.*Team 1 ⭐️/.test(text);
         }, 3000);
+    });
+
+    scenario('geography: picking a question with no answer in the file empties the boxes', async quiz => {
+        await quiz.round('geography');
+        await quiz.host.set('geographyPanel.questionSelector', 'geo1.jpg');
+        assert.strictEqual(await panelText(quiz, 'geographyPanel.answerX'), String(GEOGRAPHY.answers['geo1.jpg'].x));
+
+        //geo2.jpg has only a commented-out answer and a broken one, so neither may be used,
+        //and geo1's must not be left behind for it
+        await quiz.host.set('geographyPanel.questionSelector', 'geo2.jpg');
+        assert.strictEqual(await panelText(quiz, 'geographyPanel.answerX'), '');
+        assert.strictEqual(await panelText(quiz, 'geographyPanel.answerY'), '');
     });
 });

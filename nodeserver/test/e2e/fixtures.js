@@ -27,6 +27,13 @@ const CATEGORIES = {
               'Netherlands', 'North Macedonia', 'Norway', 'Poland', 'Portugal', 'San Marino', 'Vatican City']
 };
 
+//The geography round's answers, by image. The images themselves are copies of the start
+//image the app has built in, which is checked in, unlike the real questions. The start
+//image is not among them, as it comes from nodeserver/static as in a real checkout. The file also has a
+//commented-out answer and a broken one for geo2.jpg, so that image must come up with none.
+const GEOGRAPHY = { answers: { 'geo1.jpg': { x: 30, y: 50 } } };
+const GEOSTART = path.resolve(__dirname, '../../../Quiz Server/Quiz Server/Images.xcassets/geostart.imageset/start.jpg');
+
 //Four groups of four, and a word in none of them would be no use to anybody
 const WALL = {
     fruit:   ['apple', 'pear', 'plum', 'fig'],
@@ -164,6 +171,16 @@ function writeFixtures(root) {
     write(path.join(root, 'Questions/OnlyConnect/1-wall.txt'),
           Object.entries(WALL).map(([name, clues]) => name + ': ' + clues.join(', ')).join('\n') + '\n');
 
+    const geography = path.join(root, 'Questions/Geography');
+    fs.mkdirSync(geography, { recursive: true });
+    for(const image of ['geo1.jpg', 'geo2.jpg']) {
+        fs.copyFileSync(GEOSTART, path.join(geography, image));
+    }
+    write(path.join(geography, 'answers.txt'),
+          '# image: x, y\n' +
+          Object.entries(GEOGRAPHY.answers).map(([file, a]) => file + ': ' + a.x + ', ' + a.y + '  # the answer').join('\n') +
+          '\n# geo2.jpg: 10, 10\ngeo2.jpg: 10\n');
+
     //Audio and video interleaved, as the music round lists them together in name order
     const music = path.join(root, 'Questions/Music');
     fs.mkdirSync(music, { recursive: true });
@@ -180,7 +197,7 @@ function writeFixtures(root) {
     }
     writeWiki(path.join(served, 'wiki'));
 
-    return { staticDir: served, wikiDir: path.join(served, 'wiki') };
+    return { staticDir: served, wikiDir: path.join(served, 'wiki'), geographyDir: geography };
 }
 
-module.exports = { writeFixtures, ENCODINGS, ENCODED, UNIQUE, POINTLESS, CATEGORIES, WALL, WIKI };
+module.exports = { writeFixtures, ENCODINGS, ENCODED, UNIQUE, POINTLESS, CATEGORIES, WALL, WIKI, GEOGRAPHY };
