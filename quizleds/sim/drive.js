@@ -5,7 +5,7 @@
 Drives the LED simulator without the Swift app.
 
 Starts the node server's websocket listeners on the ports from nodeserver/config.json,
-then connects to the quiz software port and sends 'le' commands, exactly as Quiz Server
+then connects to the quiz software port and sends 'le' commands, exactly as QuizClient
 does. ledsim connects to the LED port at the other end, so the whole chain is exercised:
 
     drive.js --> node server --> ledsim

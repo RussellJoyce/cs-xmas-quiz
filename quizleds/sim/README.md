@@ -9,9 +9,9 @@ LED code and its interaction with the rest of the quiz can be tested without a b
 It connects to the node server's LED port (`ws://127.0.0.1:8092/` by default) exactly as
 the ESP32 does, and the server cannot tell the difference: it logs "LED controller
 connected", sends `a01`, and the strip starts on Megamas. Everything upstream of that —
-Quiz Server, `protocol.js`, the `le` routing — is untouched and unaware.
+QuizClient, `protocol.js`, the `le` routing — is untouched and unaware.
 
-    Quiz Server ──ws:8091──▶ node server ──ws:8092──▶ ledsim
+    QuizClient ──ws:8091──▶ node server ──ws:8092──▶ ledsim
 
 ## What is real and what is not
 
@@ -75,12 +75,12 @@ mapping itself rather than the animation. Setting the counter to 50 shows the di
     wiring order    WWWWWWWWWWWWWWWWWWWWWWWWW..........................  (25 at each end)
                     ...........................WWWWWWWWWWWWWWWWWWWWWWWWW
 
-## Showing the strip in Quiz Server
+## Showing the strip in QuizClient
 
 Every frame is also published to a small shared-memory file, which the controller window
 reads to draw the strip along the bottom. The window carries only a one-line status while
 no simulator is running, and grows to make room for the strip when one appears. `frameshm.h` defines the layout and is the
-authority on it: the Swift reader in `Quiz Server/Quiz Server/LEDMonitor/` hand-writes the
+authority on it: the Swift reader in `QuizClient/QuizClient/LEDMonitor/` hand-writes the
 same offsets, and every one of them is pinned here with a `static_assert`.
 
 The mapping is the memory ledsim writes to, so nothing on the reading side can ever stall
@@ -142,7 +142,7 @@ run is reproducible but the trees still twinkle independently.
 ### Trees on USB serial
 
 `--pty-list <file>` gives each tree a pseudo-terminal standing in for its USB serial port,
-and writes their device paths to `<file>`, one per line. Quiz Server opens them as it would a
+and writes their device paths to `<file>`, one per line. QuizClient opens them as it would a
 real tree's `/dev/cu.usbmodem*` when they are listed in `QUIZ_TREE_PORTS`, separated by commas.
 It still finds real trees as well, except in the end-to-end tests (`QUIZ_TEST_PROBE` set), where
 it opens only the listed ports and leaves the Mac's USB trees alone.
@@ -156,7 +156,7 @@ see what came over USB. With `--plain`, keys are still read from stdin, which is
 The serial pane shows the websocket URI from `credentials.h`, because that is what the
 firmware prints. The shim connects to `--uri` instead, keeping the firmware's `?tree=` query.
 
-### Showing the trees in Quiz Server
+### Showing the trees in QuizClient
 
 As ledsim does, treesim publishes the trees to a shared-memory file,
 `/tmp/quiztreesim.frame` (`--frame-file`, `--no-frame-file`). The controller window
@@ -174,7 +174,7 @@ applies the same sRGB encoding as the terminal view (`TreeRingsView.showWireValu
 ## Driving it without the Swift app
 
 `drive.js` starts the node server's websocket listeners and plays commands at them as
-Quiz Server would:
+QuizClient would:
 
     node drive.js                 demo tour of every animation, looping
     node drive.js a01 b03 r050    send those commands and exit

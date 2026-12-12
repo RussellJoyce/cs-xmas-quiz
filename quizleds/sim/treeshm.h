@@ -3,7 +3,7 @@
 
 /*
 The trees that treesim is running, published to a small shared-memory file so that other
-processes -- the Quiz Server app in particular -- can display them. The counterpart of
+processes -- the QuizClient app in particular -- can display them. The counterpart of
 frameshm.h for the string, and built the same way.
 
 This header is the authority on the layout. The Swift reader hand-writes the same offsets,

@@ -14,7 +14,7 @@ The parent never runs any firmware code. It owns the terminal, and talks to each
     debug keys work. Its closing is also how a child notices that the parent has gone.
   - with --pty-list, a pseudo-terminal per tree as well, standing in for the tree's USB serial
     port: Serial writes go to it as well as to the serial pane, and it is read as well as the
-    keys. Quiz Server opens the other end, as it would a real tree's /dev/cu.usbmodem*.
+    keys. QuizClient opens the other end, as it would a real tree's /dev/cu.usbmodem*.
 
 Because the parent never starts a thread, fork() is safe: each child begins as a copy of a
 single-threaded process and starts its own websocket thread from setup().
