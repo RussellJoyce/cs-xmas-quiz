@@ -46,3 +46,7 @@ nodeserver/static/wiki/
 
 # Per-developer code signing, see QuizClient/Signing.xcconfig
 Signing.local.xcconfig
+
+# Agents
+CLAUDE.md
+
