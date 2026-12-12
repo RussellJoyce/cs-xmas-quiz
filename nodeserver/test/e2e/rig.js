@@ -1,9 +1,9 @@
 'use strict';
 
 //Runs the whole quiz for an end-to-end test: the real node server in this process, the real
-//Quiz Server app, and real phone pages in the multi-client harness.
+//QuizClient app, and real phone pages in the multi-client harness.
 //
-//    scenario ──Playwright──▶ harness + phones ──wss──▶ node server ◀──ws── Quiz Server.app
+//    scenario ──Playwright──▶ harness + phones ──wss──▶ node server ◀──ws── QuizClient.app
 //    scenario ──────────────── probe socket ──────────────────────────────▶ (TestProbe.swift)
 //
 //Everything uses ephemeral ports and throwaway certificates, so a real server left running
@@ -29,7 +29,7 @@ const { writeFixtures } = require('./fixtures');
 
 const REPO = path.resolve(__dirname, '../../..');
 const DERIVED = path.join(REPO, 'nodeserver/.e2e-build');
-const APP_BINARY = path.join(DERIVED, 'Build/Products/Debug/Quiz Server.app/Contents/MacOS/Quiz Server');
+const APP_BINARY = path.join(DERIVED, 'Build/Products/Debug/QuizClient.app/Contents/MacOS/QuizClient');
 const SIM_DIR = path.join(REPO, 'quizleds/sim');
 const TREESIM = path.join(SIM_DIR, 'build/treesim');
 const POLL_MS = 50;
@@ -47,14 +47,14 @@ function newestChange(dir) {
 //nothing, so it is only asked when a source has changed since it last succeeded.
 function buildApp() {
     const stamp = path.join(DERIVED, 'built-ok');
-    const project = path.join(REPO, 'Quiz Server/Quiz Server.xcodeproj');
-    const changed = Math.max(newestChange(path.join(REPO, 'Quiz Server/Quiz Server')), newestChange(project));
+    const project = path.join(REPO, 'QuizClient/QuizClient.xcodeproj');
+    const changed = Math.max(newestChange(path.join(REPO, 'QuizClient/QuizClient')), newestChange(project));
     if(fs.existsSync(stamp) && fs.statSync(stamp).mtimeMs > changed) return;
 
     try {
         //Unsigned, as it only ever runs from here
         execFileSync('xcodebuild', [
-            '-project', project, '-scheme', 'Quiz Server', '-configuration', 'Debug',
+            '-project', project, '-scheme', 'QuizClient', '-configuration', 'Debug',
             '-derivedDataPath', DERIVED, 'CODE_SIGNING_ALLOWED=NO', '-quiet', 'build'
         ], { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
     } catch(err) {

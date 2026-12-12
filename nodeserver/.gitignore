@@ -61,5 +61,5 @@ jspm_packages
 # Tree firmware images, copied here by quizleds/tree builds
 /firmware/
 
-# End-to-end test build of the Quiz Server app
+# End-to-end test build of the QuizClient app
 /.e2e-build/

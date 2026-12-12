@@ -44,5 +44,5 @@ nodeserver/cloudflare.ini
 tools/wiki/corpus/
 nodeserver/static/wiki/
 
-# Per-developer code signing, see Quiz Server/Signing.xcconfig
+# Per-developer code signing, see QuizClient/Signing.xcconfig
 Signing.local.xcconfig

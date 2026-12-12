@@ -32,7 +32,7 @@ const CATEGORIES = {
 //image is not among them, as it comes from nodeserver/static as in a real checkout. The file also has a
 //commented-out answer and a broken one for geo2.jpg, so that image must come up with none.
 const GEOGRAPHY = { answers: { 'geo1.jpg': { x: 30, y: 50 } } };
-const GEOSTART = path.resolve(__dirname, '../../../Quiz Server/Quiz Server/Images.xcassets/geostart.imageset/start.jpg');
+const GEOSTART = path.resolve(__dirname, '../../../QuizClient/QuizClient/Images.xcassets/geostart.imageset/start.jpg');
 
 //Four groups of four, and a word in none of them would be no use to anybody
 const WALL = {
