@@ -191,7 +191,7 @@
 				3C78068C2B2D2D18007D58AE /* SwiftyJSON */,
 				3C772FF02CD7C28900F2E6FC /* ConfettiSwiftUI */,
 			);
-			productName = QuizServer;
+			productName = QuizClient;
 			productReference = 46056EB41A19624E00C37628 /* QuizClient.app */;
 			productType = "com.apple.product-type.application";
 		};

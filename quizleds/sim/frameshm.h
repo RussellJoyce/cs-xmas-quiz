@@ -2,8 +2,8 @@
 #define SIM_FRAMESHM_H
 
 /*
-Publishes the strip to a small shared-memory file so that other processes -- the Quiz
-Server app in particular -- can display it.
+Publishes the strip to a small shared-memory file so that other processes -- the QuizClient app in
+particular -- can display it.
 
 This header is the authority on the layout. The Swift reader hand-writes the same
 offsets, so every field below is pinned with a static_assert in frameshm.cpp: changing
