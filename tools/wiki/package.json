@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@openzim/libzim": "^4.6.0",
-    "node-html-parser": "^9.0.3"
+    "node-html-parser": "^9.0.22"
   },
   "allowScripts": {
     "@openzim/libzim@3.4.0": true
